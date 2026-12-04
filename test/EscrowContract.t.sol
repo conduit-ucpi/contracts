@@ -151,7 +151,7 @@ contract EscrowContractTest is Test {
     function createAndFundEscrow() internal returns (EscrowContract) {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(34))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(34)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -190,7 +190,7 @@ contract EscrowContractTest is Test {
 
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(33))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(33)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -386,7 +386,7 @@ contract EscrowContractTest is Test {
 
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(32))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(32)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -419,7 +419,7 @@ contract EscrowContractTest is Test {
     function testDepositFunds() public {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(31))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(31)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -485,7 +485,7 @@ contract EscrowContractTest is Test {
     function testALatePaymentIsRefusedAndReturnedToTheBuyer() public {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(47))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(47)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
         uint256 buyerBefore = usdc.balanceOf(buyer);
@@ -511,7 +511,7 @@ contract EscrowContractTest is Test {
     function testActivationClosesAtThePayoutDate() public {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(48))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(48)), 0
         );
         vm.prank(buyer);
         usdc.transfer(escrowAddress, AMOUNT);
@@ -590,7 +590,7 @@ contract EscrowContractTest is Test {
     function testAnInstantTransferStillActivatesAtAnyTime() public {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, 0, description, arbiter, bytes32(uint256(49))
+            address(usdc), buyer, seller, AMOUNT, 0, description, arbiter, bytes32(uint256(49)), 0
         );
         vm.warp(block.timestamp + 365 days);
         vm.prank(buyer);
@@ -603,7 +603,7 @@ contract EscrowContractTest is Test {
     function testCannotUseUnfundedContract() public {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(29))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(29)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -625,7 +625,7 @@ contract EscrowContractTest is Test {
     function testCreatorFeeIsRetainedOnDeposit() public {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(28))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(28)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -830,7 +830,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer - expiry = 0
             description,
             arbiter,
-            bytes32(uint256(27))
+            bytes32(uint256(27)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -880,7 +880,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(26))
+            bytes32(uint256(26)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -909,7 +909,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(25))
+            bytes32(uint256(25)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -934,7 +934,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(24))
+            bytes32(uint256(24)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -963,7 +963,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(23))
+            bytes32(uint256(23)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -1002,7 +1002,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(22))
+            bytes32(uint256(22)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -1051,7 +1051,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(21))
+            bytes32(uint256(21)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -1086,7 +1086,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(20))
+            bytes32(uint256(20)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -1113,7 +1113,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(19))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(19)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1134,7 +1134,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(18))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(18)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1147,7 +1147,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(17))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(17)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1188,7 +1188,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(16))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(16)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1218,7 +1218,7 @@ contract EscrowContractTest is Test {
             0, // Instant transfer
             description,
             arbiter,
-            bytes32(uint256(15))
+            bytes32(uint256(15)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1251,7 +1251,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(14))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(14)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1283,7 +1283,7 @@ contract EscrowContractTest is Test {
 
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, smallAmount, expiryTimestamp, description, arbiter, bytes32(uint256(13))
+            address(usdc), buyer, seller, smallAmount, expiryTimestamp, description, arbiter, bytes32(uint256(13)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1310,7 +1310,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(12))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(12)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1333,7 +1333,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(11))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(11)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1360,7 +1360,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(10))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(10)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1389,7 +1389,7 @@ contract EscrowContractTest is Test {
         // Verify existing approve+deposit flow still works unchanged after adding checkAndActivate
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(9))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(9)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1419,7 +1419,7 @@ contract EscrowContractTest is Test {
         // Create escrow contract
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(8))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(8)), 0
         );
         EscrowContract escrow = EscrowContract(escrowAddress);
 
@@ -1456,7 +1456,7 @@ contract EscrowContractTest is Test {
     function createUnfundedEscrow() internal returns (EscrowContract) {
         vm.prank(arbiter);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(7))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(7)), 0
         );
         return EscrowContract(escrowAddress);
     }
@@ -2241,7 +2241,7 @@ contract EscrowContractTest is Test {
         vm.prank(arbiter);
         vm.expectRevert(EscrowContractFactory.ArbiterMustBeDistinct.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, buyer, bytes32(uint256(6))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, buyer, bytes32(uint256(6)), 0
         );
     }
 
@@ -2249,7 +2249,7 @@ contract EscrowContractTest is Test {
         vm.prank(arbiter);
         vm.expectRevert(EscrowContractFactory.ArbiterMustBeDistinct.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, seller, bytes32(uint256(5))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, seller, bytes32(uint256(5)), 0
         );
     }
 
@@ -2261,18 +2261,18 @@ contract EscrowContractTest is Test {
 
         address cloneA = Clones.clone(address(impl));
         vm.expectRevert(EscrowContract.ArbiterMustBeDistinct.selector);
-        EscrowContract(cloneA).initialize(address(usdc), buyer, seller, buyer, AMOUNT, expiryTimestamp, 0, arbiter);
+        EscrowContract(cloneA).initialize(address(usdc), buyer, seller, buyer, AMOUNT, expiryTimestamp, 0, arbiter, 0);
 
         address cloneB = Clones.clone(address(impl));
         vm.expectRevert(EscrowContract.ArbiterMustBeDistinct.selector);
-        EscrowContract(cloneB).initialize(address(usdc), buyer, seller, seller, AMOUNT, expiryTimestamp, 0, arbiter);
+        EscrowContract(cloneB).initialize(address(usdc), buyer, seller, seller, AMOUNT, expiryTimestamp, 0, arbiter, 0);
     }
 
     function testInitializeRejectsZeroFeeRecipient() public {
         EscrowContract impl = new EscrowContract(address(0xDEFA17), bytes20(0));
         address clone = Clones.clone(address(impl));
         vm.expectRevert(EscrowContract.InvalidFeeSweeperAddress.selector);
-        EscrowContract(clone).initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiryTimestamp, 0, address(0));
+        EscrowContract(clone).initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiryTimestamp, 0, address(0), 0);
     }
 
     function testFactoryRejectsCreatorNamingSelfAsArbiter() public {
@@ -2282,7 +2282,7 @@ contract EscrowContractTest is Test {
         vm.prank(buyer);
         vm.expectRevert(EscrowContractFactory.ArbiterMustBeDistinct.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, buyer, bytes32(uint256(4))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, buyer, bytes32(uint256(4)), 0
         );
     }
 
@@ -2301,7 +2301,7 @@ contract EscrowContractTest is Test {
 
         vm.prank(arbiter);
         address esc = factory.createEscrowContract(
-            address(feeToken), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(3))
+            address(feeToken), buyer, seller, AMOUNT, expiryTimestamp, description, arbiter, bytes32(uint256(3)), 0
         );
         EscrowContract escrow = EscrowContract(esc);
 
@@ -2311,24 +2311,17 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
     }
 
-    function testFactoryToleratesTokenWithoutDecimals() public {
+    function testFactoryRefusesTokenWithoutDecimals() public {
         NoDecimalsERC20 noDec = new NoDecimalsERC20();
-        // Large enough to clear the 18-decimal fallback minimum fee.
         uint256 bigAmount = 1000 ether;
-        noDec.mint(buyer, bigAmount * 2);
 
-        // Creation must not revert just because decimals() is absent.
+        // The fee is counted in the token's own units. A token whose decimals() cannot be
+        // read is refused: the factory does not assume a figure it has not read.
         vm.prank(arbiter);
-        address esc = factory.createEscrowContract(
-            address(noDec), buyer, seller, bigAmount, expiryTimestamp, description, arbiter, bytes32(uint256(2))
+        vm.expectRevert(abi.encodeWithSelector(EscrowContractFactory.TokenDecimalsUnreadable.selector, address(noDec)));
+        factory.createEscrowContract(
+            address(noDec), buyer, seller, bigAmount, expiryTimestamp, description, arbiter, bytes32(uint256(2)), 0
         );
-        assertTrue(esc != address(0));
-
-        // And the resulting escrow is fully usable (funds cleanly).
-        vm.prank(buyer);
-        noDec.transfer(esc, bigAmount);
-        EscrowContract(esc).checkAndActivate();
-        assertTrue(EscrowContract(esc).isFunded());
     }
 
     // ═══════════════════════════════════════════════════════════════════════════

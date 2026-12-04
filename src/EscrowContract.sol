@@ -47,8 +47,11 @@ import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/Signa
  * ⚡ Platform cannot take escrowed funds for themselves
  * ⚡ Platform fee is fixed and transparent (set aside once at deposit)
  * ⚡ Disputed funds MUST be split 100% between buyer and seller
- * ⚡ Seller cannot claim early (must wait for expiry)
- * ⚡ Buyer can always dispute before expiry
+ * ⚡ Seller cannot claim early (must wait for the payout time)
+ * ⚡ Buyer can always dispute before the payout time
+ * ⚡ The payout time is the date fixed at creation - or, on an escrow created in delivery
+ *    mode, the end of a fixed dispute window that starts when the seller marks delivery
+ *    (never later than the date fixed at creation). See payoutTime()
  *
  * ─────────────────────────────────────────────────────────────────────────────────
  * 🤝 REQUIRES APPROPRIATE TRUST
@@ -298,6 +301,14 @@ contract EscrowContract is ReentrancyGuard {
     error NominationWindowStillOpen(uint256 deadline);
     error InvalidArbiterCandidate(address candidate);
     error PartyCannotBeDefaultArbiter();
+    // Delivery mode
+    error DeliveryDisputeWindowTooShort(uint256 window, uint256 minimum);
+    error DeliveryModeNeedsPayoutDate();
+    error DeliveryModeOff();
+    error OnlyOriginalSeller();
+    error DeliveryAlreadyMarked(uint256 deliveredAt);
+    error CannotMarkDeliveredDuringDispute();
+    error CannotMarkDeliveredAfterPayoutTime();
 
     // 🔒 SECURITY: Set once at initialization. FACTORY, tokenAddress, BUYER, ARBITER
     //    and FEE_SWEEPER can NEVER change. SELLER is the one exception: the current
@@ -326,6 +337,58 @@ contract EscrowContract is ReentrancyGuard {
 
     // 🔐 INTERNAL STATE: Tracks contract progress (cannot be manipulated externally)
     uint8 private _state; // 0=unfunded, 1=funded, 2=disputed, 3=resolved, 4=claimed
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // 📦 DELIVERY MODE (optional, chosen at creation, fixed for the life of the escrow)
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // In this mode the seller marks the payment as delivered (markDelivered), and that
+    // starts a fixed window in which the buyer can still raise a dispute. When the window
+    // closes undisputed the seller can be paid. EXPIRY_TIMESTAMP stays in place as a long
+    // backstop, so the escrow always pays out eventually even if delivery is never marked.
+    //
+    // Why: without it the seller picks the payout date, and so picks how long the buyer has
+    // to dispute. A seller could name a date a few minutes away, be paid, and send nothing.
+    // Here the buyer always has either the window, counted from the moment the seller says
+    // the goods arrived, or the whole backstop.
+    //
+    // An escrow with a zero window is NOT in this mode: payoutTime() is EXPIRY_TIMESTAMP
+    // and every function behaves as it did before the mode existed.
+    //
+    // The two values below are declared here so they share _state's storage slot. Every function
+    // already reads that slot, so an escrow outside the mode pays nothing extra for them.
+
+    /// @notice Seconds the buyer has to dispute after the seller marks delivery. 0 = the
+    ///         escrow is not in delivery mode. Set at creation and never changed.
+    uint64 public deliveryDisputeWindow;
+
+    /// @notice When the seller marked the payment as delivered. 0 until they do.
+    uint64 public deliveredAt;
+
+    // (ORIGINAL_SELLER, the third delivery-mode value, is declared at the tail of storage.)
+
+    /// @notice The shortest dispute window a delivery-mode escrow may have.
+    /// @dev    A constant, for the reason NOMINATION_WINDOW is one: the window is chosen by
+    ///         whoever creates the escrow, and a creator free to choose one second would
+    ///         have chosen away the protection the mode exists to give.
+    uint64 public constant MIN_DELIVERY_DISPUTE_WINDOW = 72 hours;
+
+    /// @notice How far away the payout date of a delivery-mode escrow must be when its terms
+    ///         are set. The payout date is the backstop: the day the seller is paid if
+    ///         delivery is never marked.
+    /// @dev    The figure is stated HERE, once, and the factory reads it from here. It is not
+    ///         enforced by this contract, because this contract cannot see the moment it
+    ///         applies to. An escrow's terms are set when its address is first worked out,
+    ///         which can be days before anything is deployed; money that lands ten days
+    ///         later starts an escrow with ninety days left, and that is as intended. So
+    ///         there is nothing to test in initialize (it may run long after the terms were
+    ///         set, and createAndRefund must be able to deploy a lapsed escrow to return a
+    ///         payment) and nothing to test at funding. EscrowContractFactory applies the
+    ///         rule where the moment IS visible: createEscrowContract, and the
+    ///         validateNewTerms view that whoever sets the terms asks first.
+    ///
+    ///         ⚠️ A clone made without the factory is therefore NOT held to this figure. It
+    ///         is held to MIN_DELIVERY_DISPUTE_WINDOW, which initialize enforces.
+    uint256 public constant MIN_BACKSTOP_MATURITY = 100 days;
 
     // ⚖️  VOTING STATE: 2-of-3 voting resolution system
     struct ResolutionVote {
@@ -465,6 +528,17 @@ contract EscrowContract is ReentrancyGuard {
     ///         0 before funding and on a zero-fee escrow, so sweepFees refuses both.
     uint256 public retainedFee;
 
+    /// @notice The seller named at creation, and the only address that can mark delivery.
+    ///         Unset (zero) outside delivery mode.
+    /// @dev    Deliberately NOT the reassignable SELLER. Whoever buys the payout right
+    ///         (changeRecipient, or a marketplace sale) delivered nothing, and must not be
+    ///         able to say the goods arrived in order to be paid in days instead of months.
+    ///         The right to mark delivery stays with the party who performs; the money
+    ///         still goes to the current SELLER.
+    ///
+    ///         Declared HERE, at the tail of storage, so that no existing variable changes slot.
+    address public ORIGINAL_SELLER;
+
     /// @notice Grace period for buyer + current recipient to agree an arbiter on a SOLD
     ///         escrow before the DEFAULT_ARBITER fallback becomes seatable.
     ///
@@ -529,6 +603,9 @@ contract EscrowContract is ReentrancyGuard {
     ///         empty afterwards exactly as after an eviction: match-nominate or, once a
     ///         dispute's window lapses, seat the DEFAULT_ARBITER.
     event ArbiterResigned(address indexed previousArbiter);
+    /// @notice The seller marked the payment as delivered. The buyer can dispute until
+    ///         `payoutTime`; from then the seller can be paid.
+    event DeliveryMarked(address indexed escrow, uint256 deliveredAt, uint256 payoutTime);
 
     // 🛡️ SECURITY MODIFIERS: These ensure ONLY authorized people can call functions
 
@@ -618,6 +695,7 @@ contract EscrowContract is ReentrancyGuard {
         keccak256("ChangeRecipient(address newRecipient,uint256 nonce,uint256 deadline)");
     bytes32 private constant APPROVE_RECIPIENT_TRANSFER_TYPEHASH =
         keccak256("ApproveRecipientTransfer(address operator,address newRecipient,uint256 nonce,uint256 deadline)");
+    bytes32 private constant MARK_DELIVERED_TYPEHASH = keccak256("MarkDelivered(uint256 nonce,uint256 deadline)");
     bytes32 private constant CANCEL_SIGNED_CALL_TYPEHASH =
         keccak256("CancelSignedCall(uint256 cancelledNonce,uint256 nonce,uint256 deadline)");
 
@@ -707,6 +785,7 @@ contract EscrowContract is ReentrancyGuard {
         if (selector == EscrowContract.approveRecipientTransfer.selector) {
             return (APPROVE_RECIPIENT_TRANSFER_TYPEHASH, 2);
         }
+        if (selector == EscrowContract.markDelivered.selector) return (MARK_DELIVERED_TYPEHASH, 0);
         if (selector == EscrowContract.cancelSignedCall.selector) return (CANCEL_SIGNED_CALL_TYPEHASH, 1);
         return (bytes32(0), 0);
     }
@@ -744,7 +823,8 @@ contract EscrowContract is ReentrancyGuard {
         uint256 _amount,
         uint256 _expiryTimestamp,
         uint256 _creatorFee,
-        address _feeSweeper
+        address _feeSweeper,
+        uint64 _deliveryDisputeWindow
     ) external {
         // The implementation: its constructor set _state to 255 and it is never usable.
         if (_state == 255) revert ImplementationCannotBeInitialized();
@@ -784,6 +864,20 @@ contract EscrowContract is ReentrancyGuard {
         createdAt = block.timestamp; // Set the creation timestamp
         if (_creatorFee >= _amount) revert CreatorFeeMustBeLessThanAmount();
         _state = 0; // Set to unfunded state
+
+        // 📦 Delivery mode. Checked here, in the escrow, because this function is open to
+        // anyone: a clone made without the factory is held to the same rules. The backstop
+        // is NOT checked here - see MIN_BACKSTOP_MATURITY for why.
+        if (_deliveryDisputeWindow != 0) {
+            if (_deliveryDisputeWindow < MIN_DELIVERY_DISPUTE_WINDOW) {
+                revert DeliveryDisputeWindowTooShort(_deliveryDisputeWindow, MIN_DELIVERY_DISPUTE_WINDOW);
+            }
+            // A zero payout date is an instant transfer: nothing is held, so there is
+            // nothing for a dispute window to protect.
+            if (_expiryTimestamp == 0) revert DeliveryModeNeedsPayoutDate();
+            deliveryDisputeWindow = _deliveryDisputeWindow;
+            ORIGINAL_SELLER = _seller;
+        }
 
         // NOTE: the arbiter nomination window is the NOMINATION_WINDOW constant and is
         // deliberately NOT a parameter here - see its declaration for why.
@@ -848,7 +942,6 @@ contract EscrowContract is ReentrancyGuard {
         // stays unactivated, and sweepToken returns it to the buyer. Instant transfers
         // (EXPIRY_TIMESTAMP == 0) have no window and are unaffected.
         if (EXPIRY_TIMESTAMP != 0 && block.timestamp >= EXPIRY_TIMESTAMP) revert CannotActivateAfterExpiry();
-
         uint256 balance = tokenAddress.balanceOf(address(this));
         if (balance < AMOUNT) revert InsufficientDirectPayment();
 
@@ -1483,6 +1576,52 @@ contract EscrowContract is ReentrancyGuard {
     }
 
     /**
+     * 📦 SELLER MARKS THE PAYMENT AS DELIVERED (delivery mode only)
+     *
+     * Starts the buyer's dispute window. From now the buyer has deliveryDisputeWindow
+     * seconds to raise a dispute; when that time passes undisputed, claimFunds pays the
+     * seller. If the backstop (EXPIRY_TIMESTAMP) comes sooner, the backstop wins: marking
+     * delivery can bring the payout forward, never push it back.
+     *
+     * 🔒 SCOPE:
+     * ✅ Only ORIGINAL_SELLER, directly or by a signed message a relayer delivers - never
+     *    the buyer, the arbiter, or whoever the payout right was later assigned to
+     * ✅ Only on a funded, undisputed escrow whose payout time has not passed
+     * ✅ Once. It cannot be repeated to restart the window, and it cannot be undone
+     * ✅ Moves no funds. The buyer's right to dispute is untouched until the window closes
+     */
+    function markDelivered() external initialized {
+        if (deliveryDisputeWindow == 0) revert DeliveryModeOff();
+        if (_actor() != ORIGINAL_SELLER) revert OnlyOriginalSeller();
+        if (_state == 2) revert CannotMarkDeliveredDuringDispute();
+        if (_state != 1) revert NotFundedOrAlreadyProcessed();
+        if (deliveredAt != 0) revert DeliveryAlreadyMarked(deliveredAt);
+        // deliveredAt is still 0 here, so the payout time is the backstop itself.
+        if (block.timestamp >= EXPIRY_TIMESTAMP) revert CannotMarkDeliveredAfterPayoutTime();
+
+        deliveredAt = uint64(block.timestamp);
+
+        emit DeliveryMarked(address(this), block.timestamp, payoutTime());
+    }
+
+    /**
+     * ⏰ WHEN THE SELLER CAN BE PAID, AND THE BUYER'S RIGHT TO DISPUTE ENDS
+     *
+     * EXPIRY_TIMESTAMP until delivery is marked; after that, the end of the delivery window
+     * or EXPIRY_TIMESTAMP, whichever comes first. Outside delivery mode delivery can never
+     * be marked, so this is always EXPIRY_TIMESTAMP (0 for an instant transfer).
+     *
+     * This is the ONE statement of the rule. raiseDispute, claimFunds and every view that
+     * answers "has the time come" ask it; none of them reads EXPIRY_TIMESTAMP for that.
+     */
+    function payoutTime() public view returns (uint256) {
+        uint256 delivered = deliveredAt;
+        if (delivered == 0) return EXPIRY_TIMESTAMP;
+        uint256 windowEnds = delivered + deliveryDisputeWindow;
+        return windowEnds < EXPIRY_TIMESTAMP ? windowEnds : EXPIRY_TIMESTAMP;
+    }
+
+    /**
      * 🚨 BUYER PROTECTION - RAISE A DISPUTE
      *
      * 🔒 SECURITY GUARANTEE: This is BUYER's protection mechanism - can ONLY be called by BUYER
@@ -1511,7 +1650,9 @@ contract EscrowContract is ReentrancyGuard {
     function raiseDispute() external onlyBuyer initialized {
         if (_state != 1) revert NotFundedOrAlreadyProcessed();
         if (EXPIRY_TIMESTAMP == 0) revert CannotDisputeInstantTransfer();
-        if (block.timestamp >= EXPIRY_TIMESTAMP) revert CannotDisputeAfterExpiry();
+        // payoutTime(), not EXPIRY_TIMESTAMP: once delivery is marked the right to dispute
+        // ends when the delivery window closes, which is also when the seller can be paid.
+        if (block.timestamp >= payoutTime()) revert CannotDisputeAfterExpiry();
 
         _state = 2; // disputed - money is now frozen until resolution
 
@@ -1729,7 +1870,7 @@ contract EscrowContract is ReentrancyGuard {
     function claimFunds() external initialized nonReentrant {
         if (_state != 1) revert NotFundedOrAlreadyProcessed();
         if (EXPIRY_TIMESTAMP == 0) revert InstantTransferAlreadyCompleted();
-        if (block.timestamp < EXPIRY_TIMESTAMP) revert NotExpiredYet();
+        if (block.timestamp < payoutTime()) revert NotExpiredYet();
 
         _state = 4; // claimed - transaction complete
 
@@ -1779,7 +1920,7 @@ contract EscrowContract is ReentrancyGuard {
     }
 
     function isExpired() external view initialized returns (bool) {
-        return block.timestamp >= EXPIRY_TIMESTAMP;
+        return block.timestamp >= payoutTime();
     }
 
     // ───────────────────────────────────────────────────────────────────────────
@@ -1794,9 +1935,12 @@ contract EscrowContract is ReentrancyGuard {
         return SELLER;
     }
 
-    /// @notice UNIX timestamp at which the seller can claim (0 = instant transfer).
+    /// @notice UNIX timestamp at which the seller can claim (0 = instant transfer). In
+    ///         delivery mode this moves EARLIER when the seller marks delivery - it is
+    ///         payoutTime(), which is what a marketplace pricing the cashflow needs. The
+    ///         backstop date fixed at creation is EXPIRY_TIMESTAMP.
     function maturity() external view initialized returns (uint256) {
-        return EXPIRY_TIMESTAMP;
+        return payoutTime();
     }
 
     /// @notice True while a dispute is open and unresolved (_state == 2).
@@ -1820,11 +1964,11 @@ contract EscrowContract is ReentrancyGuard {
     }
 
     function canClaim() external view initialized returns (bool) {
-        return _state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp >= EXPIRY_TIMESTAMP;
+        return _state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp >= payoutTime();
     }
 
     function canDispute() external view initialized returns (bool) {
-        return _state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp < EXPIRY_TIMESTAMP;
+        return _state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp < payoutTime();
     }
 
     function isFunded() external view initialized returns (bool) {

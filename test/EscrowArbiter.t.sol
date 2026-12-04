@@ -90,7 +90,7 @@ contract EscrowArbiterTest is Test {
     function _createFunded() internal returns (EscrowContract escrow) {
         vm.prank(platform);
         address addr = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiry, "test", arbiter, bytes32(++_escrowNonce)
+            address(usdc), buyer, seller, AMOUNT, expiry, "test", arbiter, bytes32(++_escrowNonce), 0
         );
         escrow = EscrowContract(addr);
 
@@ -1005,11 +1005,11 @@ contract EscrowArbiterTest is Test {
         address clone = Clones.clone(address(implementation));
 
         vm.expectRevert(EscrowContract.PartyCannotBeDefaultArbiter.selector);
-        EscrowContract(clone).initialize(address(usdc), defaultArbiter, seller, arbiter, AMOUNT, expiry, 0, platform);
+        EscrowContract(clone).initialize(address(usdc), defaultArbiter, seller, arbiter, AMOUNT, expiry, 0, platform, 0);
 
         address clone2 = Clones.clone(address(implementation));
         vm.expectRevert(EscrowContract.PartyCannotBeDefaultArbiter.selector);
-        EscrowContract(clone2).initialize(address(usdc), buyer, defaultArbiter, arbiter, AMOUNT, expiry, 0, platform);
+        EscrowContract(clone2).initialize(address(usdc), buyer, defaultArbiter, arbiter, AMOUNT, expiry, 0, platform, 0);
     }
 
     /// §3.3A1's load-bearing property: no code path may change the window after initialize.
@@ -1069,7 +1069,7 @@ contract EscrowArbiterTest is Test {
         // 1. Direct clone — no factory involved. The codehash is nonetheless genuine.
         address clone = Clones.clone(address(implementation));
         EscrowContract escrow = EscrowContract(clone);
-        escrow.initialize(address(usdc), attackerBuyer, attacker, attackerArbiter, AMOUNT, expiry, 0, platform);
+        escrow.initialize(address(usdc), attackerBuyer, attacker, attackerArbiter, AMOUNT, expiry, 0, platform, 0);
 
         // 2. Fund it with real tokens so it passes funded/undisputed/unclaimed.
         usdc.mint(attackerBuyer, AMOUNT);

@@ -88,7 +88,7 @@ contract ArbiterNominationWindowTest is Test {
 
     function _init(EscrowContract e) internal {
         e.initialize(
-            address(usdc), BUYER, SELLER, ARBITER, AMOUNT, block.timestamp + 365 days, CREATOR_FEE, FEE_RECIPIENT
+            address(usdc), BUYER, SELLER, ARBITER, AMOUNT, block.timestamp + 365 days, CREATOR_FEE, FEE_RECIPIENT, 0
         );
     }
 

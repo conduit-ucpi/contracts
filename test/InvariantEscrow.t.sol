@@ -169,7 +169,7 @@ contract InvariantEscrowTest is Test {
         factory = new EscrowContractFactory(arbiter, address(impl), feeSweeper, bytes20(0));
 
         address esc = factory.createEscrowContract(
-            address(token), buyer, seller, AMOUNT, block.timestamp + 7 days, "inv", arbiter, bytes32(uint256(64))
+            address(token), buyer, seller, AMOUNT, block.timestamp + 7 days, "inv", arbiter, bytes32(uint256(64)), 0
         );
         escrow = EscrowContract(esc);
         escrowAmount = escrow.payoutAmount();

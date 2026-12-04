@@ -162,7 +162,7 @@ contract GasOptimisationSafetyNetTest is Test {
     }
 
     function predicted(uint256 amount, uint256 expiryAt, bytes32 externalId) internal view returns (address) {
-        return factory.getContractAddress(address(usdc), buyer, seller, amount, expiryAt, arbiter, externalId);
+        return factory.getContractAddress(address(usdc), buyer, seller, amount, expiryAt, arbiter, externalId, 0);
     }
 
     /**
@@ -174,7 +174,7 @@ contract GasOptimisationSafetyNetTest is Test {
         usdc.transfer(at, amount);
         vm.prank(relayer);
         address deployed =
-            factory.createAndActivate(address(usdc), buyer, seller, amount, expiryAt, description, arbiter, externalId);
+            factory.createAndActivate(address(usdc), buyer, seller, amount, expiryAt, description, arbiter, externalId, 0);
         assertEq(deployed, at, "deployed where the money was sent");
         return EscrowContract(deployed);
     }
@@ -284,7 +284,7 @@ contract GasOptimisationSafetyNetTest is Test {
     function test_CreatedAtIsWhenTheEscrowWasCreatedNotWhenItWasFunded() public {
         vm.prank(owner);
         address at = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, keccak256("legacy")
+            address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, keccak256("legacy"), 0
         );
         EscrowContract escrow = EscrowContract(at);
         assertEq(escrow.createdAt(), CREATION_TIME);
@@ -558,7 +558,7 @@ contract GasOptimisationSafetyNetTest is Test {
         vm.expectEmit(true, true, true, true, at);
         emit FundsDeposited(buyer, AMOUNT - fee, block.timestamp);
         vm.prank(relayer);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id, 0);
 
         assertEq(usdc.balanceOf(feeSweeper), 0, "nothing is paid out at activation");
         assertEq(EscrowContract(at).retainedFee(), fee, "the fee is earmarked");
@@ -595,12 +595,12 @@ contract GasOptimisationSafetyNetTest is Test {
     function test_AnInstantTransferPaysTheSellerAndRetainsTheFeeInTheSameTransaction() public {
         uint256 fee = expectedFee6(AMOUNT);
         bytes32 id = keccak256("instant");
-        address at = factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, 0, arbiter, id);
+        address at = factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, 0, arbiter, id, 0);
         vm.prank(buyer);
         usdc.transfer(at, AMOUNT);
 
         vm.prank(relayer);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, 0, description, arbiter, id);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, 0, description, arbiter, id, 0);
 
         assertEq(usdc.balanceOf(seller), AMOUNT - fee);
         assertEq(usdc.balanceOf(at), fee, "the fee stays behind, earmarked");
@@ -632,12 +632,12 @@ contract GasOptimisationSafetyNetTest is Test {
         vm.prank(relayer);
         vm.expectRevert(EscrowContractFactory.AmountTooSmallForMinFee.selector);
         factory.createAndActivate(
-            address(usdc), buyer, seller, 200_000, expiry, description, arbiter, keccak256("small")
+            address(usdc), buyer, seller, 200_000, expiry, description, arbiter, keccak256("small"), 0
         );
         vm.prank(relayer);
         vm.expectRevert(EscrowContractFactory.AmountTooSmallForMinFee.selector);
         factory.createAndActivate(
-            address(usdc), buyer, seller, 300_000, expiry, description, arbiter, keccak256("at-min")
+            address(usdc), buyer, seller, 300_000, expiry, description, arbiter, keccak256("at-min"), 0
         );
     }
 
@@ -645,35 +645,37 @@ contract GasOptimisationSafetyNetTest is Test {
         SafetyNetToken dai = new SafetyNetToken(18);
         dai.mint(buyer, 10_000e18);
         bytes32 id = keccak256("dai");
-        address at = factory.getContractAddress(address(dai), buyer, seller, 1_000e18, expiry, arbiter, id);
+        address at = factory.getContractAddress(address(dai), buyer, seller, 1_000e18, expiry, arbiter, id, 0);
         vm.prank(buyer);
         dai.transfer(at, 1_000e18);
         vm.prank(relayer);
-        factory.createAndActivate(address(dai), buyer, seller, 1_000e18, expiry, description, arbiter, id);
+        factory.createAndActivate(address(dai), buyer, seller, 1_000e18, expiry, description, arbiter, id, 0);
 
         assertEq(EscrowContract(at).CREATOR_FEE(), 10e18, "1% in the token's own decimals");
         assertEq(EscrowContract(at).retainedFee(), 10e18);
 
         bytes32 id2 = keccak256("dai-min");
-        address at2 = factory.getContractAddress(address(dai), buyer, seller, 25e18, expiry, arbiter, id2);
+        address at2 = factory.getContractAddress(address(dai), buyer, seller, 25e18, expiry, arbiter, id2, 0);
         vm.prank(buyer);
         dai.transfer(at2, 25e18);
         vm.prank(relayer);
-        factory.createAndActivate(address(dai), buyer, seller, 25e18, expiry, description, arbiter, id2);
+        factory.createAndActivate(address(dai), buyer, seller, 25e18, expiry, description, arbiter, id2, 0);
         assertEq(EscrowContract(at2).CREATOR_FEE(), 0.3e18, "the 0.30 minimum, in 18 decimals");
     }
 
-    function test_ATokenWithoutDecimalsIsTreatedAsEighteen() public {
+    function test_ATokenWithoutDecimalsIsRefused() public {
         NoDecimalsSafetyNetToken odd = new NoDecimalsSafetyNetToken();
         odd.mint(buyer, 1_000e18);
         bytes32 id = keccak256("no-decimals");
-        address at = factory.getContractAddress(address(odd), buyer, seller, 1_000e18, expiry, arbiter, id);
-        vm.prank(buyer);
-        odd.transfer(at, 1_000e18);
-        vm.prank(relayer);
-        factory.createAndActivate(address(odd), buyer, seller, 1_000e18, expiry, description, arbiter, id);
 
-        assertEq(EscrowContract(at).CREATOR_FEE(), 10e18);
+        // No fee can be worked out for a token whose decimals() cannot be read, so no escrow
+        // is created for it and no fee is quoted. Nothing is assumed in its place.
+        vm.prank(relayer);
+        vm.expectRevert(abi.encodeWithSelector(EscrowContractFactory.TokenDecimalsUnreadable.selector, address(odd)));
+        factory.createAndActivate(address(odd), buyer, seller, 1_000e18, expiry, description, arbiter, id, 0);
+
+        vm.expectRevert(abi.encodeWithSelector(EscrowContractFactory.TokenDecimalsUnreadable.selector, address(odd)));
+        factory.quoteCreatorFee(address(odd), 1_000e18);
     }
 
     function test_AnEscrowAnswersToTheSweeperOfTheFactoryThatMadeIt() public {
@@ -683,11 +685,11 @@ contract GasOptimisationSafetyNetTest is Test {
             new EscrowContractFactory(owner, address(otherImplementation), otherSweeper, bytes20(0));
 
         bytes32 id = keccak256("other");
-        address at = otherFactory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, id);
+        address at = otherFactory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, id, 0);
         vm.prank(buyer);
         usdc.transfer(at, AMOUNT);
         vm.prank(relayer);
-        otherFactory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id);
+        otherFactory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id, 0);
 
         assertEq(EscrowContract(at).FEE_SWEEPER(), otherSweeper);
 
@@ -806,7 +808,7 @@ contract GasOptimisationSafetyNetTest is Test {
         emit ContractCreated(at, buyer, seller, AMOUNT, expiry, "a completely different description");
         vm.prank(relayer);
         address deployed = factory.createAndActivate(
-            address(usdc), buyer, seller, AMOUNT, expiry, "a completely different description", arbiter, id
+            address(usdc), buyer, seller, AMOUNT, expiry, "a completely different description", arbiter, id, 0
         );
 
         assertEq(deployed, at, "the description is not in the salt");
@@ -819,13 +821,13 @@ contract GasOptimisationSafetyNetTest is Test {
         assertTrue(base != predicted(AMOUNT, expiry + 1, id), "expiry");
         assertTrue(base != predicted(AMOUNT, expiry, keccak256("other")), "externalId");
         assertTrue(
-            base != factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, stranger, id), "arbiter"
+            base != factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, stranger, id, 0), "arbiter"
         );
         assertTrue(
-            base != factory.getContractAddress(address(usdc), stranger, seller, AMOUNT, expiry, arbiter, id), "buyer"
+            base != factory.getContractAddress(address(usdc), stranger, seller, AMOUNT, expiry, arbiter, id, 0), "buyer"
         );
         assertTrue(
-            base != factory.getContractAddress(address(usdc), buyer, stranger, AMOUNT, expiry, arbiter, id), "seller"
+            base != factory.getContractAddress(address(usdc), buyer, stranger, AMOUNT, expiry, arbiter, id, 0), "seller"
         );
     }
 
@@ -833,14 +835,14 @@ contract GasOptimisationSafetyNetTest is Test {
         // The constructor marks the implementation as disabled (_state 255); that guard fires
         // first and names the reason. The implementation must refuse — pinned by the revert.
         vm.expectRevert(EscrowContract.ImplementationCannotBeInitialized.selector);
-        implementation.initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, 10e6, feeSweeper);
+        implementation.initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, 10e6, feeSweeper, 0);
     }
 
     function test_ACloneCanBeInitialisedOnlyOnce() public {
         EscrowContract escrow = funded();
         vm.prank(address(factory));
         vm.expectRevert(EscrowContract.AlreadyInitialized.selector);
-        escrow.initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, 10e6, feeSweeper);
+        escrow.initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, 10e6, feeSweeper, 0);
     }
 
     function test_ACloneRecordsWhoeverInitialisedItAsItsFactory() public {
@@ -848,7 +850,7 @@ contract GasOptimisationSafetyNetTest is Test {
         // factory is the only thing that should. Pinned so a slot removal does not lose the getter.
         address raw = Clones.clone(address(implementation));
         vm.prank(stranger);
-        EscrowContract(raw).initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, 10e6, feeSweeper);
+        EscrowContract(raw).initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, 10e6, feeSweeper, 0);
         assertEq(EscrowContract(raw).FACTORY(), stranger);
     }
 
@@ -858,7 +860,7 @@ contract GasOptimisationSafetyNetTest is Test {
 
         vm.prank(relayer);
         vm.expectRevert(EscrowContract.InsufficientDirectPayment.selector);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id, 0);
 
         assertEq(at.code.length, 0, "nothing deployed on a failed activation");
     }
@@ -869,7 +871,7 @@ contract GasOptimisationSafetyNetTest is Test {
         vm.prank(buyer);
         usdc.transfer(at, AMOUNT + 5e6);
         vm.prank(relayer);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id, 0);
 
         uint256 fee = expectedFee6(AMOUNT);
         assertEq(usdc.balanceOf(at), AMOUNT + 5e6, "nothing leaves at activation");
@@ -923,7 +925,7 @@ contract GasOptimisationSafetyNetTest is Test {
 
         vm.prank(relayer);
         before = gasleft();
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiry, description, arbiter, id, 0);
         uint256 createGas = before - gasleft();
         emit log_named_uint("gas: createAndActivate", createGas);
         assertLt(createGas, CEILING_CREATE_AND_ACTIVATE);

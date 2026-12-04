@@ -80,7 +80,7 @@ contract VotingResolutionTest is Test {
         // Create escrow
         vm.prank(admin);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, admin, bytes32(uint256(68))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, admin, bytes32(uint256(68)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -141,7 +141,7 @@ contract VotingResolutionTest is Test {
         // Create and fund escrow but don't dispute
         vm.prank(admin);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, admin, bytes32(uint256(67))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, admin, bytes32(uint256(67)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -414,7 +414,7 @@ contract VotingResolutionTest is Test {
         vm.prank(admin);
         EscrowContract escrow = EscrowContract(
             factory.createEscrowContract(
-                address(big), buyer, seller, amount, expiryTimestamp, description, admin, bytes32(uint256(69))
+                address(big), buyer, seller, amount, expiryTimestamp, description, admin, bytes32(uint256(69)), 0
             )
         );
         vm.prank(buyer);

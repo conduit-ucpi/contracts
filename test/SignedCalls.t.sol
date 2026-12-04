@@ -69,7 +69,7 @@ contract SignedCallsTest is Test {
         vm.prank(arbiter);
         escrow = EscrowContract(
             factory.createEscrowContract(
-                address(token), asBuyer, seller, AMOUNT, block.timestamp + 7 days, "x", arbiter, bytes32(salt)
+                address(token), asBuyer, seller, AMOUNT, block.timestamp + 7 days, "x", arbiter, bytes32(salt), 0
             )
         );
         token.mint(address(escrow), AMOUNT);

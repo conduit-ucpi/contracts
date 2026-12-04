@@ -54,7 +54,7 @@ contract FeeSweepTest is Test {
 
     function _create(uint256 amount, uint256 expiryAt) internal returns (EscrowContract escrow) {
         address at = factory.createEscrowContract(
-            address(usdc), buyer, seller, amount, expiryAt, "fee sweep", arbiter, bytes32(++nonce)
+            address(usdc), buyer, seller, amount, expiryAt, "fee sweep", arbiter, bytes32(++nonce), 0
         );
         escrow = EscrowContract(at);
     }
@@ -94,7 +94,7 @@ contract FeeSweepTest is Test {
     function test_ADirectCloneCannotBeInitialisedWithoutASweeper() public {
         address clone = Clones.clone(address(implementation));
         vm.expectRevert(EscrowContract.InvalidFeeSweeperAddress.selector);
-        EscrowContract(clone).initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, FEE, address(0));
+        EscrowContract(clone).initialize(address(usdc), buyer, seller, arbiter, AMOUNT, expiry, FEE, address(0), 0);
     }
 
     function test_FundingSetsTheFeeAsideAndPaysNobody() public {
@@ -317,7 +317,7 @@ contract FeeSweepTest is Test {
     function test_ATinyFeeCanRoundALegToZeroWithoutReverting() public {
         // CREATOR_FEE of 1 unit, set directly on a clone (the factory would never quote it).
         EscrowContract escrow = EscrowContract(Clones.clone(address(implementation)));
-        escrow.initialize(address(usdc), buyer, seller, arbiter, 1_000, expiry, 1, sweeper);
+        escrow.initialize(address(usdc), buyer, seller, arbiter, 1_000, expiry, 1, sweeper, 0);
         vm.prank(buyer);
         usdc.transfer(address(escrow), 1_000);
         escrow.checkAndActivate();

@@ -62,6 +62,9 @@ contract EscrowContractFactory {
     error AmountTooSmallForMinFee();
     error CreatorFeeMustBeLessThanAmount();
     error CreatorFeeBelowMinimum(uint256 chosen, uint256 minimum);
+    error TokenDecimalsUnreadable(address token);
+    error BackstopMaturityTooSoon(uint256 maturity, uint256 earliestAllowed);
+    error TokenDecimalsUnsupported(address token, uint8 decimals);
 
     // 🔒 IMMUTABLE FACTORY SETTINGS: These CANNOT be changed after deployment
     address public immutable OWNER; // Platform address - can create contracts but NOT access money
@@ -139,10 +142,11 @@ contract EscrowContractFactory {
         uint256 expiryTimestamp,
         string memory description,
         address arbiter,
-        bytes32 externalId
+        bytes32 externalId,
+        uint64 deliveryDisputeWindow
     ) external returns (address) {
         return _create(
-            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0), description, true
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0, deliveryDisputeWindow), description, true
         );
     }
 
@@ -165,10 +169,11 @@ contract EscrowContractFactory {
         string memory description,
         address arbiter,
         bytes32 externalId,
-        uint256 creatorFee
+        uint256 creatorFee,
+        uint64 deliveryDisputeWindow
     ) external returns (address) {
         return _create(
-            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee),
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee, deliveryDisputeWindow),
             description,
             true
         );
@@ -212,10 +217,11 @@ contract EscrowContractFactory {
         uint256 expiryTimestamp,
         string memory description,
         address arbiter,
-        bytes32 externalId
+        bytes32 externalId,
+        uint64 deliveryDisputeWindow
     ) external returns (address clone) {
         clone = _create(
-            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0), description, false
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0, deliveryDisputeWindow), description, false
         );
         EscrowContract(clone).checkAndActivate();
     }
@@ -230,10 +236,11 @@ contract EscrowContractFactory {
         string memory description,
         address arbiter,
         bytes32 externalId,
-        uint256 creatorFee
+        uint256 creatorFee,
+        uint64 deliveryDisputeWindow
     ) external returns (address clone) {
         clone = _create(
-            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee),
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee, deliveryDisputeWindow),
             description,
             false
         );
@@ -269,10 +276,11 @@ contract EscrowContractFactory {
         uint256 expiryTimestamp,
         string memory description,
         address arbiter,
-        bytes32 externalId
+        bytes32 externalId,
+        uint64 deliveryDisputeWindow
     ) external returns (address clone) {
         clone = _create(
-            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0), description, false
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0, deliveryDisputeWindow), description, false
         );
         EscrowContract(clone).sweepToken(tokenAddress);
     }
@@ -287,10 +295,11 @@ contract EscrowContractFactory {
         string memory description,
         address arbiter,
         bytes32 externalId,
-        uint256 creatorFee
+        uint256 creatorFee,
+        uint64 deliveryDisputeWindow
     ) external returns (address clone) {
         clone = _create(
-            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee),
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee, deliveryDisputeWindow),
             description,
             false
         );
@@ -310,13 +319,55 @@ contract EscrowContractFactory {
         uint256 amount,
         uint256 expiryTimestamp,
         address arbiter,
-        bytes32 externalId
+        bytes32 externalId,
+        uint64 deliveryDisputeWindow
     ) external view returns (address) {
         return Clones.predictDeterministicAddress(
             IMPLEMENTATION,
-            _salt(Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0)),
+            _salt(Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, 0, deliveryDisputeWindow)),
             address(this)
         );
+    }
+
+    /**
+     * ✅ WOULD THESE TERMS BE ACCEPTED IF THEY WERE SET RIGHT NOW? Reverts with the reason if
+     * not; returns nothing if so. A view: asking costs an eth_call, no gas.
+     *
+     * An escrow's terms are set when its address is first worked out (getContractAddress),
+     * usually before anything is deployed, so there is no transaction at that moment for a
+     * rule to live in. Whoever sets the terms asks this first. It applies every rule
+     * createEscrowContract applies, including the ones that only make sense at that moment:
+     * the payout date is in the future and, in delivery mode, at least
+     * EscrowContract.MIN_BACKSTOP_MATURITY away.
+     *
+     * ⚠️ ASK IT ONCE, WHEN THE TERMS ARE SET - not again later. Terms that were valid then
+     *    stay valid: money that lands ten days on starts an escrow with ninety days left.
+     *    getContractAddress deliberately does not check any of this, so the address of an
+     *    existing agreement can always be worked out again.
+     *
+     * ⚠️ ASK IT BEFORE ANYONE IS TOLD THE ADDRESS. Terms initialize would refuse can never be
+     *    deployed, not even by createAndRefund, so money sent to their address has no way out.
+     *
+     * creatorFee is 0 for the factory's rule, as in the ...WithFee functions.
+     */
+    function validateNewTerms(
+        address tokenAddress,
+        address buyer,
+        address seller,
+        uint256 amount,
+        uint256 expiryTimestamp,
+        address arbiter,
+        bytes32 externalId,
+        uint256 creatorFee,
+        uint64 deliveryDisputeWindow
+    ) external view {
+        Terms memory t =
+            Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee, deliveryDisputeWindow);
+        _validate(t, true);
+        _validateFee(t);
+        // The default fee has rules of its own (a readable token, an amount that covers the
+        // minimum); a chosen fee was just checked against the same calculation.
+        if (creatorFee == 0) _calculateCreatorFee(tokenAddress, amount);
     }
 
     /// The address of an escrow created with createEscrowContractWithFee / createAndActivateWithFee.
@@ -328,11 +379,12 @@ contract EscrowContractFactory {
         uint256 expiryTimestamp,
         address arbiter,
         bytes32 externalId,
-        uint256 creatorFee
+        uint256 creatorFee,
+        uint64 deliveryDisputeWindow
     ) external view returns (address) {
         return Clones.predictDeterministicAddress(
             IMPLEMENTATION,
-            _salt(Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee)),
+            _salt(Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee, deliveryDisputeWindow)),
             address(this)
         );
     }
@@ -362,6 +414,7 @@ contract EscrowContractFactory {
      * asked for, at the attacker's own gas expense.
      *
      * ⚠️ If a parameter is ever added to initialize(), it MUST be added here too.
+     *    (deliveryDisputeWindow was, and is: see the first branch below.)
      *
      * A chosen fee is (createEscrowContractWithFee): appended when non-zero, so the same
      * terms at a chosen fee land at a different address from the default, and nobody can
@@ -382,6 +435,26 @@ contract EscrowContractFactory {
      * terms occupy different addresses.
      */
     function _salt(Terms memory t) internal pure returns (bytes32) {
+        // 📦 Delivery mode: the window is an initialize parameter, so it is committed to
+        // here like the rest - the same terms with and without the mode, or at two
+        // different windows, are different escrows at different addresses. abi.encode
+        // (nine full words) so this can never share a length with the packed encodings
+        // below; the fee is always present here, zero meaning the factory's rule.
+        if (t.deliveryDisputeWindow != 0) {
+            return keccak256(
+                abi.encode(
+                    t.tokenAddress,
+                    t.buyer,
+                    t.seller,
+                    t.amount,
+                    t.expiryTimestamp,
+                    t.arbiter,
+                    t.externalId,
+                    t.creatorFee,
+                    t.deliveryDisputeWindow
+                )
+            );
+        }
         // A chosen fee is appended (32 bytes), so the two encodings never share a length
         // and cannot collide.
         if (t.creatorFee != 0) {
@@ -421,6 +494,28 @@ contract EscrowContractFactory {
         // also blocks the footgun of a buyer/seller creating their own escrow and
         // defaulting the arbiter to themselves.
         if (t.arbiter == t.buyer || t.arbiter == t.seller) revert ArbiterMustBeDistinct();
+
+        // 📦 Delivery mode. The escrow's initialize enforces the first two itself; they are
+        // repeated here, with the escrow's own errors and its own figures, so that
+        // validateNewTerms can refuse such terms before anyone is given an address for them.
+        if (t.deliveryDisputeWindow != 0) {
+            EscrowContract implementation = EscrowContract(IMPLEMENTATION);
+            uint64 minimumWindow = implementation.MIN_DELIVERY_DISPUTE_WINDOW();
+            if (t.deliveryDisputeWindow < minimumWindow) {
+                revert EscrowContract.DeliveryDisputeWindowTooShort(t.deliveryDisputeWindow, minimumWindow);
+            }
+            if (t.expiryTimestamp == 0) revert EscrowContract.DeliveryModeNeedsPayoutDate();
+            // The backstop must be far enough away WHEN THE TERMS ARE SET. requireFutureExpiry
+            // is exactly that moment: createEscrowContract and validateNewTerms. The functions
+            // that deploy onto money already sent (createAndActivate, createAndRefund) pass
+            // false, because the terms were set earlier and time has rightly moved on.
+            if (requireFutureExpiry) {
+                uint256 earliestAllowed = block.timestamp + implementation.MIN_BACKSTOP_MATURITY();
+                if (t.expiryTimestamp < earliestAllowed) {
+                    revert BackstopMaturityTooSoon(t.expiryTimestamp, earliestAllowed);
+                }
+            }
+        }
     }
 
     /**
@@ -438,6 +533,9 @@ contract EscrowContractFactory {
         bytes32 externalId;
         /// 0 = the factory's rule (quoteCreatorFee); otherwise the fee the caller chose.
         uint256 creatorFee;
+        /// 0 = not in delivery mode; otherwise the buyer's dispute window, in seconds, that
+        /// starts when the seller marks delivery. The escrow enforces its minimum.
+        uint64 deliveryDisputeWindow;
     }
 
     /**
@@ -475,7 +573,8 @@ contract EscrowContractFactory {
                 t.amount,
                 t.expiryTimestamp,
                 creatorFee, // Platform fee (transparent and upfront); set aside at funding
-                FEE_SWEEPER // The only address that can release that fee (sweepFees)
+                FEE_SWEEPER, // The only address that can release that fee (sweepFees)
+                t.deliveryDisputeWindow // 0 = not in delivery mode
             );
 
         // 📝 Record this contract creation permanently on blockchain
@@ -485,6 +584,15 @@ contract EscrowContractFactory {
         //    described in EscrowContract.sol. Factory has no further control over it.
     }
 
+    /// The token's own decimals(), or a revert naming the token when it cannot be read.
+    function _tokenDecimals(address tokenAddress) private view returns (uint8) {
+        try IERC20Metadata(tokenAddress).decimals() returns (uint8 d) {
+            return d;
+        } catch {
+            revert TokenDecimalsUnreadable(tokenAddress);
+        }
+    }
+
     /**
      * Calculates the creator fee for a given token and amount.
      * - Amounts at or below 1/1000 of one token unit: zero fee.
@@ -492,15 +600,14 @@ contract EscrowContractFactory {
      *   Reverts if the amount is too small to cover the minimum fee.
      */
     function _calculateCreatorFee(address tokenAddress, uint256 amount) internal view returns (uint256) {
-        // decimals() is an OPTIONAL ERC20 extension. Tokens that omit it (or revert)
-        // must not brick escrow creation, so fall back to the 18-decimal convention.
-        // Clamp to a sane maximum to avoid 10**decimals overflowing uint256.
-        uint8 decimals = 18;
-        try IERC20Metadata(tokenAddress).decimals() returns (uint8 d) {
-            if (d <= 36) decimals = d;
-        } catch {
-            // keep the 18-decimal fallback
-        }
+        // The fee is counted in units of the token, so it cannot be worked out without the
+        // token's own decimals(). A read that fails is a failure, not an answer: earlier
+        // factories assumed 18 decimals when it did, and charged a fee measured against a
+        // token they had not read. This one refuses. A token that does not answer decimals()
+        // (it is an optional ERC20 extension) cannot be escrowed here. Nor can one answering
+        // more than 36, where 10**decimals stops being a usable unit.
+        uint8 decimals = _tokenDecimals(tokenAddress);
+        if (decimals > 36) revert TokenDecimalsUnsupported(tokenAddress, decimals);
 
         uint256 oneUnit = 10 ** decimals;
         uint256 noFeeThreshold = oneUnit / 1000;

@@ -120,6 +120,11 @@
         "name": "externalId",
         "type": "bytes32",
         "internalType": "bytes32"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -179,6 +184,11 @@
         "name": "creatorFee",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -233,6 +243,11 @@
         "name": "externalId",
         "type": "bytes32",
         "internalType": "bytes32"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -292,6 +307,11 @@
         "name": "creatorFee",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -346,6 +366,11 @@
         "name": "externalId",
         "type": "bytes32",
         "internalType": "bytes32"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -405,6 +430,11 @@
         "name": "creatorFee",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -454,6 +484,11 @@
         "name": "externalId",
         "type": "bytes32",
         "internalType": "bytes32"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -508,6 +543,11 @@
         "name": "creatorFee",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -541,6 +581,59 @@
         "internalType": "uint256"
       }
     ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "validateNewTerms",
+    "inputs": [
+      {
+        "name": "tokenAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "buyer",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "seller",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "expiryTimestamp",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "arbiter",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "externalId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "creatorFee",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "outputs": [],
     "stateMutability": "view"
   },
   {
@@ -603,6 +696,22 @@
   },
   {
     "type": "error",
+    "name": "BackstopMaturityTooSoon",
+    "inputs": [
+      {
+        "name": "maturity",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "earliestAllowed",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "BuyerSellerMustBeDifferent",
     "inputs": []
   },
@@ -625,6 +734,27 @@
   {
     "type": "error",
     "name": "CreatorFeeMustBeLessThanAmount",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "DeliveryDisputeWindowTooShort",
+    "inputs": [
+      {
+        "name": "window",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minimum",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DeliveryModeNeedsPayoutDate",
     "inputs": []
   },
   {
@@ -687,5 +817,32 @@
     "type": "error",
     "name": "OnlyOwner",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "TokenDecimalsUnreadable",
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "TokenDecimalsUnsupported",
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "decimals",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ]
   }
 ]

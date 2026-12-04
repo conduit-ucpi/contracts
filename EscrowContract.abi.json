@@ -160,6 +160,32 @@
   },
   {
     "type": "function",
+    "name": "MIN_BACKSTOP_MATURITY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MIN_DELIVERY_DISPUTE_WINDOW",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "NOMINATION_WINDOW",
     "inputs": [],
     "outputs": [
@@ -167,6 +193,19 @@
         "name": "",
         "type": "uint64",
         "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "ORIGINAL_SELLER",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "view"
@@ -335,6 +374,32 @@
   },
   {
     "type": "function",
+    "name": "deliveredAt",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "deliveryDisputeWindow",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "evictArbiter",
     "inputs": [],
     "outputs": [],
@@ -495,6 +560,11 @@
         "name": "_feeSweeper",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "_deliveryDisputeWindow",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [],
@@ -567,6 +637,13 @@
   },
   {
     "type": "function",
+    "name": "markDelivered",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "maturity",
     "inputs": [],
     "outputs": [
@@ -633,6 +710,19 @@
   {
     "type": "function",
     "name": "payoutAmount",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "payoutTime",
     "inputs": [],
     "outputs": [
       {
@@ -989,6 +1079,31 @@
   },
   {
     "type": "event",
+    "name": "DeliveryMarked",
+    "inputs": [
+      {
+        "name": "escrow",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "deliveredAt",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "payoutTime",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "DisputeRaised",
     "inputs": [
       {
@@ -1332,6 +1447,16 @@
   },
   {
     "type": "error",
+    "name": "CannotMarkDeliveredAfterPayoutTime",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "CannotMarkDeliveredDuringDispute",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "CannotSweepEscrowToken",
     "inputs": []
   },
@@ -1348,6 +1473,43 @@
   {
     "type": "error",
     "name": "CreatorFeeMustBeLessThanAmount",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "DeliveryAlreadyMarked",
+    "inputs": [
+      {
+        "name": "deliveredAt",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DeliveryDisputeWindowTooShort",
+    "inputs": [
+      {
+        "name": "window",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minimum",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DeliveryModeNeedsPayoutDate",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "DeliveryModeOff",
     "inputs": []
   },
   {
@@ -1496,6 +1658,11 @@
   {
     "type": "error",
     "name": "OnlyFeeSweeper",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "OnlyOriginalSeller",
     "inputs": []
   },
   {

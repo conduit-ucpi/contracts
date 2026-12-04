@@ -280,7 +280,7 @@ contract InvariantMarketplaceTest is Test {
         vm.prank(platform);
         escrow = EscrowContract(
             escrowFactory.createEscrowContract(
-                address(usdc), buyer, seller, AMOUNT, block.timestamp + 30 days, "inv", arbiter, bytes32(uint256(65))
+                address(usdc), buyer, seller, AMOUNT, block.timestamp + 30 days, "inv", arbiter, bytes32(uint256(65)), 0
             )
         );
         usdc.mint(buyer, AMOUNT);

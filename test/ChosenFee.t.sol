@@ -36,7 +36,7 @@ contract ChosenFeeTest is Test {
 
     function _create(uint256 fee) internal returns (EscrowContract) {
         return EscrowContract(
-            factory.createEscrowContractWithFee(address(usdc), buyer, seller, AMOUNT, expiry, "d", arbiter, ID, fee)
+            factory.createEscrowContractWithFee(address(usdc), buyer, seller, AMOUNT, expiry, "d", arbiter, ID, fee, 0)
         );
     }
 
@@ -48,7 +48,7 @@ contract ChosenFeeTest is Test {
             uint256 quoted = factory.quoteCreatorFee(address(usdc), amounts[i]);
             bytes32 id = keccak256(abi.encode(i));
             EscrowContract escrow = EscrowContract(
-                factory.createEscrowContract(address(usdc), buyer, seller, amounts[i], expiry, "d", arbiter, id)
+                factory.createEscrowContract(address(usdc), buyer, seller, amounts[i], expiry, "d", arbiter, id, 0)
             );
             assertEq(escrow.CREATOR_FEE(), quoted, "the escrow charges exactly the quote");
         }
@@ -97,16 +97,16 @@ contract ChosenFeeTest is Test {
     // ── the address commits to the fee ───────────────────────────────────────────────────
 
     function testTheDefaultAddressIsUnchangedAndAChosenFeeMovesIt() public view {
-        address byDefault = factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID);
+        address byDefault = factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 0);
         address atFive =
-            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6);
+            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6, 0);
         address atSix =
-            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 60 * 10 ** 6);
+            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 60 * 10 ** 6, 0);
         assertTrue(byDefault != atFive && atFive != atSix);
         // Even the rule's own figure, chosen explicitly, is a different address: the salt
         // depends only on which function was called, so nobody needs the rule to predict it.
         address atRule =
-            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 10 * 10 ** 6);
+            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 10 * 10 ** 6, 0);
         assertTrue(atRule != byDefault);
     }
 
@@ -114,23 +114,23 @@ contract ChosenFeeTest is Test {
     function testTheDefaultSaltIsTheOriginalEncoding() public view {
         bytes32 original = keccak256(abi.encodePacked(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID));
         assertEq(
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID),
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 0),
             Clones.predictDeterministicAddress(factory.IMPLEMENTATION(), original, address(factory))
         );
     }
 
     function testTheEscrowLandsWhereGetContractAddressWithFeeSays() public {
         address predicted =
-            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6);
+            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6, 0);
         assertEq(address(_create(50 * 10 ** 6)), predicted);
     }
 
     /// The front-run the salt exists to stop: occupying a quoted address at a different fee.
     function testNobodyCanOccupyAQuotedAddressAtAnotherFee() public {
         address quoted =
-            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6);
+            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6, 0);
         // Attacker deploys the same terms at the default fee and at a higher one first.
-        factory.createEscrowContract(address(usdc), buyer, seller, AMOUNT, expiry, "d", arbiter, ID);
+        factory.createEscrowContract(address(usdc), buyer, seller, AMOUNT, expiry, "d", arbiter, ID, 0);
         _create(90 * 10 ** 6);
         // Neither took the quoted address; the quoted escrow still deploys there at its fee.
         assertEq(quoted.code.length, 0);
@@ -141,12 +141,12 @@ contract ChosenFeeTest is Test {
 
     function testLateFundingAtAChosenFeeDeploysAndPaysTheFee() public {
         address predicted =
-            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6);
+            factory.getContractAddressWithFee(address(usdc), buyer, seller, AMOUNT, expiry, arbiter, ID, 50 * 10 ** 6, 0);
         usdc.mint(predicted, AMOUNT);
         uint256 before = usdc.balanceOf(owner);
 
         address deployed = factory.createAndActivateWithFee(
-            address(usdc), buyer, seller, AMOUNT, expiry, "d", arbiter, ID, 50 * 10 ** 6
+            address(usdc), buyer, seller, AMOUNT, expiry, "d", arbiter, ID, 50 * 10 ** 6, 0
         );
 
         assertEq(deployed, predicted);

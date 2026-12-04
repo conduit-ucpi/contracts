@@ -77,7 +77,7 @@ contract OfferVaultSignedCallsTest is Test {
         vm.prank(platform);
         escrow = EscrowContract(
             escrowFactory.createEscrowContract(
-                address(token), buyer, asSeller, AMOUNT, block.timestamp + 30 days, "x", arbiter, bytes32(salt)
+                address(token), buyer, asSeller, AMOUNT, block.timestamp + 30 days, "x", arbiter, bytes32(salt), 0
             )
         );
         token.mint(address(escrow), AMOUNT);

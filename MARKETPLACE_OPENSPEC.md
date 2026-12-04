@@ -298,7 +298,7 @@ state-layout change, not a configuration change.
 | Function | Behaviour |
 |---|---|
 | `recipient() → address` | Current SELLER (reassignable) |
-| `maturity() → uint256` | `EXPIRY_TIMESTAMP` (0 = instant transfer — not sellable) |
+| `maturity() → uint256` | `payoutTime()`: `EXPIRY_TIMESTAMP`, or on a delivery-mode escrow whose seller has marked delivery, the end of the dispute window if that is sooner (0 = instant transfer — not sellable) |
 | `hasActiveDispute() → bool` | True while disputed (`_state == 2`) |
 | `token() → address` | The escrowed ERC20 (any ERC20 permitted) |
 | `payoutAmount() → uint256` | Net amount the recipient receives (`AMOUNT − CREATOR_FEE`) — **the figure LPs price against** |

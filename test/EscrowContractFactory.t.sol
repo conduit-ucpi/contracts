@@ -114,7 +114,7 @@ contract EscrowContractFactoryTest is Test {
         // Gas-payer (owner) calls factory with buyer and seller addresses
         vm.prank(owner);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(63))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(63)), 0
         );
 
         assertTrue(escrowAddress != address(0));
@@ -138,12 +138,12 @@ contract EscrowContractFactoryTest is Test {
 
         // Create USDC escrow
         address usdcEscrow = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, "USDC escrow", owner, bytes32(uint256(62))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, "USDC escrow", owner, bytes32(uint256(62)), 0
         );
 
         // Create DAI escrow
         address daiEscrow = factory.createEscrowContract(
-            address(dai), buyer, seller, AMOUNT, expiryTimestamp, "DAI escrow", owner, bytes32(uint256(61))
+            address(dai), buyer, seller, AMOUNT, expiryTimestamp, "DAI escrow", owner, bytes32(uint256(61)), 0
         );
 
         assertTrue(usdcEscrow != daiEscrow);
@@ -161,7 +161,7 @@ contract EscrowContractFactoryTest is Test {
         // Test that non-owner addresses can create escrow contracts
         vm.prank(other);
         address contractAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(60))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(60)), 0
         );
 
         // Verify contract was created successfully
@@ -176,7 +176,7 @@ contract EscrowContractFactoryTest is Test {
 
         vm.prank(other);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, customArbiter, bytes32(uint256(59))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, customArbiter, bytes32(uint256(59)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -188,28 +188,28 @@ contract EscrowContractFactoryTest is Test {
 
         vm.expectRevert(EscrowContractFactory.InvalidTokenAddress.selector);
         factory.createEscrowContract(
-            address(0), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(57))
+            address(0), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(57)), 0
         );
 
         vm.expectRevert(EscrowContractFactory.InvalidBuyerAddress.selector);
         factory.createEscrowContract(
-            address(usdc), address(0), seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(56))
+            address(usdc), address(0), seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(56)), 0
         );
 
         vm.expectRevert(EscrowContractFactory.InvalidSellerAddress.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, address(0), AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(55))
+            address(usdc), buyer, address(0), AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(55)), 0
         );
 
         // Test same buyer and seller
         vm.expectRevert(EscrowContractFactory.BuyerSellerMustBeDifferent.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, buyer, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(54))
+            address(usdc), buyer, buyer, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(54)), 0
         );
 
         vm.expectRevert(EscrowContractFactory.AmountMustBeGreaterThanZero.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, 0, expiryTimestamp, description, owner, bytes32(uint256(53))
+            address(usdc), buyer, seller, 0, expiryTimestamp, description, owner, bytes32(uint256(53)), 0
         );
 
         // Warp forward so block.timestamp > 1, then test with past timestamp
@@ -224,7 +224,7 @@ contract EscrowContractFactoryTest is Test {
             block.timestamp - 1, // This will be 100, which is less than current 101
             description,
             owner,
-            bytes32(uint256(69))
+            bytes32(uint256(69)), 0
         );
 
         // Test that amounts equal to minimum fee are rejected
@@ -239,13 +239,13 @@ contract EscrowContractFactoryTest is Test {
             expiryTimestamp,
             description,
             owner,
-            bytes32(uint256(52))
+            bytes32(uint256(52)), 0
         );
 
         // Test with invalid parameters - zero addresses
         vm.expectRevert(EscrowContractFactory.InvalidBuyerAddress.selector);
         factory.createEscrowContract(
-            address(usdc), address(0), seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(51))
+            address(usdc), address(0), seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(51)), 0
         );
 
         vm.stopPrank();
@@ -264,7 +264,7 @@ contract EscrowContractFactoryTest is Test {
 
         vm.prank(owner);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(50))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(50)), 0
         );
 
         assertTrue(escrowAddress != address(0));
@@ -277,11 +277,11 @@ contract EscrowContractFactoryTest is Test {
         string memory secondDesc = "Second escrow";
 
         address escrow1 = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, firstDesc, owner, bytes32(uint256(49))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, firstDesc, owner, bytes32(uint256(49)), 0
         );
 
         address escrow2 = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT * 2, expiryTimestamp + 1 days, secondDesc, owner, bytes32(uint256(48))
+            address(usdc), buyer, seller, AMOUNT * 2, expiryTimestamp + 1 days, secondDesc, owner, bytes32(uint256(48)), 0
         );
 
         assertTrue(escrow1 != escrow2);
@@ -305,7 +305,7 @@ contract EscrowContractFactoryTest is Test {
     function testCreateAndActivateOnAnAddressFundedBeforeItExisted() public {
         bytes32 externalId = keccak256("pending-contract-1");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
 
         // Nothing is deployed there yet - it is empty space.
         assertEq(predicted.code.length, 0, "must not exist yet");
@@ -320,7 +320,7 @@ contract EscrowContractFactoryTest is Test {
         // Someone - anyone - then brings the escrow into existence on top of those funds.
         vm.prank(other);
         address deployed = factory.createAndActivate(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
 
         assertEq(deployed, predicted, "deployed where the money already was");
@@ -337,14 +337,14 @@ contract EscrowContractFactoryTest is Test {
     function testCreateAndActivateIsAllOrNothingWhenUnfunded() public {
         bytes32 externalId = keccak256("pending-contract-1");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
 
         // checkAndActivate reverts without the balance, and it is in the same transaction
         // as the deploy - so the whole thing rolls back rather than leaving a deployed but
         // unfunded escrow sitting at the predicted address.
         vm.prank(owner);
         vm.expectRevert(EscrowContract.InsufficientDirectPayment.selector);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0);
 
         assertEq(predicted.code.length, 0, "nothing may be left behind");
     }
@@ -352,7 +352,7 @@ contract EscrowContractFactoryTest is Test {
     function testCreateAndActivateSettlesAnInstantTransferStraightToSeller() public {
         bytes32 externalId = keccak256("instant");
         // expiryTimestamp == 0 is the instant-transfer branch: no escrow period, no dispute.
-        address predicted = factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, 0, owner, externalId);
+        address predicted = factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, 0, owner, externalId, 0);
 
         vm.prank(buyer);
         usdc.transfer(predicted, AMOUNT);
@@ -361,7 +361,7 @@ contract EscrowContractFactoryTest is Test {
 
         vm.prank(other);
         address deployed =
-            factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, 0, description, owner, externalId);
+            factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, 0, description, owner, externalId, 0);
 
         EscrowContract escrow = EscrowContract(deployed);
         assertGt(usdc.balanceOf(seller) - sellerBefore, 0, "seller paid immediately");
@@ -379,7 +379,7 @@ contract EscrowContractFactoryTest is Test {
     function testLateFundingIsRefusedAndThenRefundedToTheBuyer() public {
         bytes32 externalId = keccak256("late");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
         uint256 buyerBefore = usdc.balanceOf(buyer);
 
         vm.prank(buyer);
@@ -388,12 +388,12 @@ contract EscrowContractFactoryTest is Test {
 
         vm.prank(other);
         vm.expectRevert(EscrowContract.CannotActivateAfterExpiry.selector);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0);
         assertEq(predicted.code.length, 0, "all-or-nothing: nothing deployed");
 
         vm.prank(other); // anyone may send it; only the buyer is paid
         address deployed = factory.createAndRefund(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
         assertEq(deployed, predicted, "deployed at the address that was paid");
         assertEq(usdc.balanceOf(buyer), buyerBefore, "the buyer has every unit back");
@@ -406,7 +406,7 @@ contract EscrowContractFactoryTest is Test {
     function testAShortPaymentAfterThePayoutDateIsRefunded() public {
         bytes32 externalId = keccak256("short-and-late");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
         uint256 buyerBefore = usdc.balanceOf(buyer);
         vm.prank(buyer);
         usdc.transfer(predicted, AMOUNT - 1);
@@ -414,10 +414,10 @@ contract EscrowContractFactoryTest is Test {
 
         vm.expectRevert(EscrowContractFactory.InvalidExpiryTimestamp.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
 
-        factory.createAndRefund(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId);
+        factory.createAndRefund(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0);
         assertEq(usdc.balanceOf(buyer), buyerBefore);
     }
 
@@ -426,14 +426,14 @@ contract EscrowContractFactoryTest is Test {
         address stranger = makeAddr("stranger");
         bytes32 externalId = keccak256("stranger-paid");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
         usdc.mint(stranger, 10);
         vm.prank(stranger);
         usdc.transfer(predicted, 10);
         uint256 buyerBefore = usdc.balanceOf(buyer);
 
         vm.prank(stranger);
-        factory.createAndRefund(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId);
+        factory.createAndRefund(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0);
         assertEq(usdc.balanceOf(buyer) - buyerBefore, 10, "to the buyer");
         assertEq(usdc.balanceOf(stranger), 0, "not back to the sender");
     }
@@ -442,9 +442,9 @@ contract EscrowContractFactoryTest is Test {
     function testARefundWithNothingToReturnDeploysNothing() public {
         bytes32 externalId = keccak256("empty");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
         vm.expectRevert(EscrowContract.NoTokensToSweep.selector);
-        factory.createAndRefund(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId);
+        factory.createAndRefund(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0);
         assertEq(predicted.code.length, 0);
     }
 
@@ -453,7 +453,7 @@ contract EscrowContractFactoryTest is Test {
         bytes32 externalId = keccak256("fee-late");
         uint256 fee = factory.quoteCreatorFee(address(usdc), AMOUNT) + 1;
         address predicted = factory.getContractAddressWithFee(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, fee
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, fee, 0
         );
         uint256 buyerBefore = usdc.balanceOf(buyer);
         vm.prank(buyer);
@@ -461,7 +461,7 @@ contract EscrowContractFactoryTest is Test {
         vm.warp(expiryTimestamp + 1);
 
         address deployed = factory.createAndRefundWithFee(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, fee
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, fee, 0
         );
         assertEq(deployed, predicted);
         assertEq(usdc.balanceOf(buyer), buyerBefore);
@@ -474,7 +474,7 @@ contract EscrowContractFactoryTest is Test {
         vm.prank(owner);
         vm.expectRevert(EscrowContractFactory.InvalidExpiryTimestamp.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, block.timestamp - 1, description, owner, keccak256("past")
+            address(usdc), buyer, seller, AMOUNT, block.timestamp - 1, description, owner, keccak256("past"), 0
         );
     }
 
@@ -492,7 +492,7 @@ contract EscrowContractFactoryTest is Test {
     function _fundedByStranger(address funder, uint256 sent) internal returns (EscrowContract) {
         bytes32 externalId = keccak256("stranger-funded");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
 
         usdc.mint(funder, sent);
         vm.prank(funder);
@@ -501,7 +501,7 @@ contract EscrowContractFactoryTest is Test {
         vm.prank(funder);
         return EscrowContract(
             factory.createAndActivate(
-                address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+                address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
             )
         );
     }
@@ -558,14 +558,14 @@ contract EscrowContractFactoryTest is Test {
     function testAnUnderfundedEscrowCannotActivateUntilToppedUp() public {
         bytes32 externalId = keccak256("short");
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
 
         vm.prank(buyer);
         usdc.transfer(predicted, AMOUNT - 1);
 
         vm.prank(owner);
         vm.expectRevert(EscrowContract.InsufficientDirectPayment.selector);
-        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId);
+        factory.createAndActivate(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0);
 
         // The shortfall can come from anywhere too.
         address stranger = makeAddr("stranger");
@@ -575,7 +575,7 @@ contract EscrowContractFactoryTest is Test {
 
         vm.prank(owner);
         address deployed = factory.createAndActivate(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
         assertTrue(EscrowContract(deployed).isFunded(), "topped up, it activates");
     }
@@ -606,10 +606,10 @@ contract EscrowContractFactoryTest is Test {
         bytes32 externalId = keccak256("pending-contract-1");
 
         address predicted =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
 
         address deployed = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
 
         // The whole point: the address was knowable before anything was on-chain.
@@ -622,10 +622,10 @@ contract EscrowContractFactoryTest is Test {
         vm.startPrank(owner);
 
         address a = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, keccak256("pending-a")
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, keccak256("pending-a"), 0
         );
         address b = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, keccak256("pending-b")
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, keccak256("pending-b"), 0
         );
 
         // Same terms, same block - previously separated by block.timestamp, now by externalId.
@@ -639,14 +639,14 @@ contract EscrowContractFactoryTest is Test {
 
         bytes32 externalId = keccak256("pending-contract-1");
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
 
         // Clones.cloneDeterministic reverts when the address is already occupied, so a
         // predicted address cannot be quietly taken over after the fact.
         vm.expectRevert();
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, externalId, 0
         );
 
         vm.stopPrank();
@@ -660,44 +660,44 @@ contract EscrowContractFactoryTest is Test {
     function testEveryParameterChangesThePredictedAddress() public {
         bytes32 externalId = keccak256("pending-contract-1");
         address base =
-            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId);
+            factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0);
 
         assertTrue(
-            base != factory.getContractAddress(address(dai), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId),
+            base != factory.getContractAddress(address(dai), buyer, seller, AMOUNT, expiryTimestamp, owner, externalId, 0),
             "token must change the address"
         );
         assertTrue(
             base
-                != factory.getContractAddress(address(usdc), other, seller, AMOUNT, expiryTimestamp, owner, externalId),
+                != factory.getContractAddress(address(usdc), other, seller, AMOUNT, expiryTimestamp, owner, externalId, 0),
             "buyer must change the address"
         );
         assertTrue(
-            base != factory.getContractAddress(address(usdc), buyer, other, AMOUNT, expiryTimestamp, owner, externalId),
+            base != factory.getContractAddress(address(usdc), buyer, other, AMOUNT, expiryTimestamp, owner, externalId, 0),
             "seller must change the address"
         );
         assertTrue(
             base
                 != factory.getContractAddress(
-                    address(usdc), buyer, seller, AMOUNT + 1, expiryTimestamp, owner, externalId
+                    address(usdc), buyer, seller, AMOUNT + 1, expiryTimestamp, owner, externalId, 0
                 ),
             "amount must change the address"
         );
         assertTrue(
             base
                 != factory.getContractAddress(
-                    address(usdc), buyer, seller, AMOUNT, expiryTimestamp + 1, owner, externalId
+                    address(usdc), buyer, seller, AMOUNT, expiryTimestamp + 1, owner, externalId, 0
                 ),
             "expiry must change the address"
         );
         assertTrue(
             base
-                != factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, other, externalId),
+                != factory.getContractAddress(address(usdc), buyer, seller, AMOUNT, expiryTimestamp, other, externalId, 0),
             "arbiter must change the address"
         );
         assertTrue(
             base
                 != factory.getContractAddress(
-                    address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, keccak256("other")
+                    address(usdc), buyer, seller, AMOUNT, expiryTimestamp, owner, keccak256("other"), 0
                 ),
             "externalId must change the address"
         );
@@ -709,7 +709,7 @@ contract EscrowContractFactoryTest is Test {
         // unpredictable to everyone but the caller. It is now rejected.
         vm.expectRevert(EscrowContractFactory.InvalidArbiterAddress.selector);
         factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, address(0), keccak256("x")
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, address(0), keccak256("x"), 0
         );
     }
 
@@ -721,7 +721,7 @@ contract EscrowContractFactoryTest is Test {
         uint256 noFeeAmount = 1000; // 1000 microUSDC = 0.001 USDC
 
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, noFeeAmount, expiryTimestamp, "No fee test", owner, bytes32(uint256(45))
+            address(usdc), buyer, seller, noFeeAmount, expiryTimestamp, "No fee test", owner, bytes32(uint256(45)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -732,7 +732,7 @@ contract EscrowContractFactoryTest is Test {
         uint256 smallFeeAmount = 400000; // 0.4 USDC - above threshold and minimum fee
 
         address escrowAddress2 = factory.createEscrowContract(
-            address(usdc), buyer, seller, smallFeeAmount, expiryTimestamp, "Small fee test", owner, bytes32(uint256(44))
+            address(usdc), buyer, seller, smallFeeAmount, expiryTimestamp, "Small fee test", owner, bytes32(uint256(44)), 0
         );
 
         EscrowContract escrow2 = EscrowContract(escrowAddress2);
@@ -759,14 +759,14 @@ contract EscrowContractFactoryTest is Test {
             expiryTimestamp,
             "Too small amount test",
             owner,
-            bytes32(uint256(43))
+            bytes32(uint256(43)), 0
         );
     }
 
     function testReentrancyProtection() public {
         vm.prank(owner);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(42))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(42)), 0
         );
 
         assertTrue(escrowAddress != address(0));
@@ -777,7 +777,7 @@ contract EscrowContractFactoryTest is Test {
         address poorBuyer = address(0x5);
         vm.prank(owner);
         address escrowAddress = factory.createEscrowContract(
-            address(usdc), poorBuyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(41))
+            address(usdc), poorBuyer, seller, AMOUNT, expiryTimestamp, description, owner, bytes32(uint256(41)), 0
         );
         assertTrue(escrowAddress != address(0));
 
@@ -807,7 +807,7 @@ contract EscrowContractFactoryTest is Test {
             expiryTimestamp,
             "Custom fee sweeper test",
             owner,
-            bytes32(uint256(39))
+            bytes32(uint256(39)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -834,7 +834,7 @@ contract EscrowContractFactoryTest is Test {
             expiryTimestamp,
             "Default fee sweeper test",
             owner,
-            bytes32(uint256(38))
+            bytes32(uint256(38)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);
@@ -853,7 +853,7 @@ contract EscrowContractFactoryTest is Test {
 
         // Create multiple escrow contracts
         address escrow1 = customFactory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, "First escrow", owner, bytes32(uint256(37))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, "First escrow", owner, bytes32(uint256(37)), 0
         );
 
         address escrow2 = customFactory.createEscrowContract(
@@ -864,7 +864,7 @@ contract EscrowContractFactoryTest is Test {
             expiryTimestamp + 1 days,
             "Second escrow",
             owner,
-            bytes32(uint256(36))
+            bytes32(uint256(36)), 0
         );
 
         vm.stopPrank();
@@ -884,7 +884,7 @@ contract EscrowContractFactoryTest is Test {
 
         vm.prank(owner);
         address escrowAddress = customFactory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, "Fee test", owner, bytes32(uint256(35))
+            address(usdc), buyer, seller, AMOUNT, expiryTimestamp, "Fee test", owner, bytes32(uint256(35)), 0
         );
 
         EscrowContract escrow = EscrowContract(escrowAddress);

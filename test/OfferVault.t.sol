@@ -97,7 +97,7 @@ contract OfferVaultTest is Test {
         vm.warp(block.timestamp + 1); // keep the factory's clone salt unique
         vm.prank(platform);
         address addr = escrowFactory.createEscrowContract(
-            address(usdc), buyer, seller, AMOUNT, expiry, "test", arbiter, bytes32(uint256(66))
+            address(usdc), buyer, seller, AMOUNT, expiry, "test", arbiter, bytes32(uint256(66)), 0
         );
         escrow = EscrowContract(addr);
 
