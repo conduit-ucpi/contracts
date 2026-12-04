@@ -188,8 +188,24 @@ contract DeliveryModeTest is Test {
     }
 
     function test_new_terms_with_a_backstop_of_exactly_100_days_are_accepted() public view {
-        factory.validateNewTerms(
-            address(token), buyer, seller, AMOUNT, block.timestamp + BACKSTOP, arbiter, "v", 0, WINDOW
+        uint256 maturity = block.timestamp + BACKSTOP;
+        address accepted =
+            factory.validateNewTerms(address(token), buyer, seller, AMOUNT, maturity, arbiter, "v", 0, WINDOW);
+        // Accepted terms are answered with the escrow's address, never with nothing.
+        assertEq(
+            accepted, factory.getContractAddress(address(token), buyer, seller, AMOUNT, maturity, arbiter, "v", WINDOW)
+        );
+    }
+
+    function test_accepted_terms_at_a_chosen_fee_are_answered_with_that_fee_s_address() public view {
+        uint256 maturity = block.timestamp + BACKSTOP;
+        address accepted =
+            factory.validateNewTerms(address(token), buyer, seller, AMOUNT, maturity, arbiter, "v", 20e6, WINDOW);
+        assertEq(
+            accepted,
+            factory.getContractAddressWithFee(
+                address(token), buyer, seller, AMOUNT, maturity, arbiter, "v", 20e6, WINDOW
+            )
         );
     }
 
@@ -395,6 +411,35 @@ contract DeliveryModeTest is Test {
         vm.prank(seller);
         vm.expectRevert(EscrowContract.NotFundedOrAlreadyProcessed.selector);
         escrow.markDelivered();
+    }
+
+    function test_contract_info_reports_the_delivery_window_and_the_payout_time() public {
+        EscrowContract escrow = funded(31);
+        uint256 maturity = block.timestamp + BACKSTOP;
+
+        (,,, uint256 expiry,,,,,, uint64 window, uint64 delivered, uint256 payout) = escrow.getContractInfo();
+        assertEq(expiry, maturity);
+        assertEq(window, WINDOW);
+        assertEq(delivered, 0);
+        assertEq(payout, maturity);
+
+        vm.warp(block.timestamp + 2 days);
+        uint256 markedAt = block.timestamp;
+        vm.prank(seller);
+        escrow.markDelivered();
+
+        (,,, expiry,,,,,, window, delivered, payout) = escrow.getContractInfo();
+        assertEq(expiry, maturity, "the backstop does not move");
+        assertEq(delivered, markedAt);
+        assertEq(payout, markedAt + WINDOW);
+    }
+
+    function test_contract_info_outside_delivery_mode_reports_no_window_and_the_payout_date() public {
+        EscrowContract escrow = fundedModeOff(32);
+        (,,, uint256 expiry,,,,,, uint64 window, uint64 delivered, uint256 payout) = escrow.getContractInfo();
+        assertEq(window, 0);
+        assertEq(delivered, 0);
+        assertEq(payout, expiry);
     }
 
     // ---- the original seller keeps the right when the payout is reassigned ----

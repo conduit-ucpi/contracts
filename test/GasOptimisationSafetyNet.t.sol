@@ -263,7 +263,7 @@ contract GasOptimisationSafetyNetTest is Test {
             uint256 now_,
             uint256 fee,
             uint256 createdAt,
-            address token
+            address token,,,
         ) = escrow.getContractInfo();
 
         assertEq(b, buyer);

@@ -357,7 +357,7 @@ contract EscrowContractTest is Test {
             uint256 _currentTimestamp,
             uint256 _creatorFee,
             uint256 _createdAt,
-            address _tokenAddress
+            address _tokenAddress,,,
         ) = escrow.getContractInfo();
 
         assertEq(_buyer, buyer);
@@ -1016,7 +1016,7 @@ contract EscrowContractTest is Test {
             uint256 _currentTimestamp,
             uint256 _creatorFee,
             uint256 _createdAt,
-            address _tokenAddress
+            address _tokenAddress,,,
         ) = escrow.getContractInfo();
 
         // Verify expiry is 0
@@ -1036,7 +1036,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Check state after deposit
-        (,,,, _currentState,,,,) = escrow.getContractInfo();
+        (,,,, _currentState,,,,,,,) = escrow.getContractInfo();
         assertEq(_currentState, 4); // claimed state after instant transfer
     }
 
@@ -1057,7 +1057,7 @@ contract EscrowContractTest is Test {
         EscrowContract escrow = EscrowContract(escrowAddress);
 
         // Before deposit - state should be 0 (unfunded)
-        (,,,, uint8 stateBefore,,,,) = escrow.getContractInfo();
+        (,,,, uint8 stateBefore,,,,,,,) = escrow.getContractInfo();
         assertEq(stateBefore, 0);
 
         // Fund the escrow
@@ -1066,7 +1066,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // After deposit - state should be 4 (claimed) for instant transfer
-        (,,,, uint8 stateAfter,,,,) = escrow.getContractInfo();
+        (,,,, uint8 stateAfter,,,,,,,) = escrow.getContractInfo();
         assertEq(stateAfter, 4);
 
         // Verify contract is in claimed state
@@ -1125,7 +1125,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Verify state == 1 (funded)
-        (,,,, uint8 state,,,,) = escrow.getContractInfo();
+        (,,,, uint8 state,,,,,,,) = escrow.getContractInfo();
         assertEq(state, 1, "Contract should be in funded state");
         assertTrue(escrow.isFunded());
     }
@@ -1162,7 +1162,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Verify state == 1 (funded)
-        (,,,, uint8 state,,,,) = escrow.getContractInfo();
+        (,,,, uint8 state,,,,,,,) = escrow.getContractInfo();
         assertEq(state, 1, "Contract should be in funded state");
 
         // Everything stays in the contract: the escrowed amount, the retained fee, and the excess
@@ -1234,7 +1234,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Verify state == 4 (claimed)
-        (,,,, uint8 state,,,,) = escrow.getContractInfo();
+        (,,,, uint8 state,,,,,,,) = escrow.getContractInfo();
         assertEq(state, 4, "Contract should be in claimed state for instant transfer");
         assertTrue(escrow.isClaimed());
 
@@ -1299,7 +1299,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Verify state == 1 (funded)
-        (,,,, uint8 state,,,,) = escrow.getContractInfo();
+        (,,,, uint8 state,,,,,,,) = escrow.getContractInfo();
         assertEq(state, 1, "Contract should be in funded state");
 
         // Verify all tokens locked in contract (no fee deducted)
@@ -1324,7 +1324,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Verify it succeeded
-        (,,,, uint8 state,,,,) = escrow.getContractInfo();
+        (,,,, uint8 state,,,,,,,) = escrow.getContractInfo();
         assertEq(state, 1, "Contract should be in funded state");
         assertTrue(escrow.isFunded());
     }
@@ -1444,7 +1444,7 @@ contract EscrowContractTest is Test {
         escrow.checkAndActivate();
 
         // Verify contract is now funded
-        (,,,, uint8 state,,,,) = escrow.getContractInfo();
+        (,,,, uint8 state,,,,,,,) = escrow.getContractInfo();
         assertEq(state, 1, "Contract should be in funded state after top-up");
         assertTrue(escrow.isFunded());
     }

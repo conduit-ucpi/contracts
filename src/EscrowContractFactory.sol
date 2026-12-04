@@ -331,7 +331,12 @@ contract EscrowContractFactory {
 
     /**
      * ✅ WOULD THESE TERMS BE ACCEPTED IF THEY WERE SET RIGHT NOW? Reverts with the reason if
-     * not; returns nothing if so. A view: asking costs an eth_call, no gas.
+     * not; returns the escrow's address if so. A view: asking costs an eth_call, no gas.
+     *
+     * It answers with the address, and not with nothing, so that "accepted" can never be
+     * confused with no answer at all: a call to an address that holds no factory also comes
+     * back empty. The address is the one getContractAddress (or getContractAddressWithFee,
+     * for a chosen fee) gives for the same terms.
      *
      * An escrow's terms are set when its address is first worked out (getContractAddress),
      * usually before anything is deployed, so there is no transaction at that moment for a
@@ -360,7 +365,7 @@ contract EscrowContractFactory {
         bytes32 externalId,
         uint256 creatorFee,
         uint64 deliveryDisputeWindow
-    ) external view {
+    ) external view returns (address) {
         Terms memory t =
             Terms(tokenAddress, buyer, seller, amount, expiryTimestamp, arbiter, externalId, creatorFee, deliveryDisputeWindow);
         _validate(t, true);
@@ -368,6 +373,7 @@ contract EscrowContractFactory {
         // The default fee has rules of its own (a readable token, an amount that covers the
         // minimum); a chosen fee was just checked against the same calculation.
         if (creatorFee == 0) _calculateCreatorFee(tokenAddress, amount);
+        return Clones.predictDeterministicAddress(IMPLEMENTATION, _salt(t), address(this));
     }
 
     /// The address of an escrow created with createEscrowContractWithFee / createAndActivateWithFee.

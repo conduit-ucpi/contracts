@@ -1903,20 +1903,31 @@ contract EscrowContract is ReentrancyGuard {
             uint256 _currentTimestamp,
             uint256 _creatorFee,
             uint256 _createdAt,
-            address _tokenAddress
+            address _tokenAddress,
+            uint64 _deliveryDisputeWindow,
+            uint64 _deliveredAt,
+            uint256 _payoutTime
         )
     {
-        return (
-            BUYER,
-            SELLER,
-            AMOUNT,
-            EXPIRY_TIMESTAMP,
-            _state,
-            block.timestamp,
-            CREATOR_FEE,
-            createdAt,
-            address(tokenAddress)
-        );
+        // Assigned one by one, not returned as a single tuple: twelve values at once is more
+        // than the stack holds with via_ir off.
+        _buyer = BUYER;
+        _seller = SELLER;
+        _amount = AMOUNT;
+        // The payout date fixed at creation. In delivery mode it is the backstop; the time the
+        // seller can actually be paid is _payoutTime, below.
+        _expiryTimestamp = EXPIRY_TIMESTAMP;
+        _currentState = _state;
+        _currentTimestamp = block.timestamp;
+        _creatorFee = CREATOR_FEE;
+        _createdAt = createdAt;
+        _tokenAddress = address(tokenAddress);
+        // 📦 Delivery mode, so that one read tells a service everything about the escrow's
+        // timing: the window (0 = not in the mode), when delivery was marked (0 = not yet),
+        // and when the seller can be paid and the buyer's right to dispute ends.
+        _deliveryDisputeWindow = deliveryDisputeWindow;
+        _deliveredAt = deliveredAt;
+        _payoutTime = payoutTime();
     }
 
     function isExpired() external view initialized returns (bool) {

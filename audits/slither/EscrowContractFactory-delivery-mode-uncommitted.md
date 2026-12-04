@@ -65,13 +65,13 @@ src/EscrowContract.sol#L1617-L1622
 Impact: Low
 Confidence: Medium
  - [ ] ID-2
-Reentrancy in [EscrowContractFactory._create(EscrowContractFactory.Terms,string,bool)](src/EscrowContractFactory.sol#L553-L585):
+Reentrancy in [EscrowContractFactory._create(EscrowContractFactory.Terms,string,bool)](src/EscrowContractFactory.sol#L559-L591):
 	External calls:
-	- [EscrowContract(clone).initialize(t.tokenAddress,t.buyer,t.seller,t.arbiter,t.amount,t.expiryTimestamp,creatorFee,FEE_SWEEPER,t.deliveryDisputeWindow)](src/EscrowContractFactory.sol#L567-L578)
+	- [EscrowContract(clone).initialize(t.tokenAddress,t.buyer,t.seller,t.arbiter,t.amount,t.expiryTimestamp,creatorFee,FEE_SWEEPER,t.deliveryDisputeWindow)](src/EscrowContractFactory.sol#L573-L584)
 	Event emitted after the call(s):
-	- [ContractCreated(clone,t.buyer,t.seller,t.amount,t.expiryTimestamp,description)](src/EscrowContractFactory.sol#L581)
+	- [ContractCreated(clone,t.buyer,t.seller,t.amount,t.expiryTimestamp,description)](src/EscrowContractFactory.sol#L587)
 
-src/EscrowContractFactory.sol#L553-L585
+src/EscrowContractFactory.sol#L559-L591
 
 
 ## timestamp
@@ -94,15 +94,6 @@ src/EscrowContract.sol#L1922-L1924
 
 
  - [ ] ID-5
-[EscrowContractFactory._validate(EscrowContractFactory.Terms,bool)](src/EscrowContractFactory.sol#L479-L519) uses timestamp for comparisons
-	Dangerous comparisons:
-	- [requireFutureExpiry && t.expiryTimestamp != 0 && t.expiryTimestamp <= block.timestamp](src/EscrowContractFactory.sol#L485)
-	- [t.expiryTimestamp < earliestAllowed](src/EscrowContractFactory.sol#L514)
-
-src/EscrowContractFactory.sol#L479-L519
-
-
- - [ ] ID-6
 [EscrowContract.seatDefaultArbiter()](src/EscrowContract.sol#L1461-L1467) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp <= nominationDeadline](src/EscrowContract.sol#L1464)
@@ -110,7 +101,7 @@ src/EscrowContractFactory.sol#L479-L519
 src/EscrowContract.sol#L1461-L1467
 
 
- - [ ] ID-7
+ - [ ] ID-6
 [EscrowContract.executeSigned(address,bytes,uint256,uint256,bytes)](src/EscrowContract.sol#L712-L747) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp > deadline](src/EscrowContract.sol#L719)
@@ -118,7 +109,7 @@ src/EscrowContract.sol#L1461-L1467
 src/EscrowContract.sol#L712-L747
 
 
- - [ ] ID-8
+ - [ ] ID-7
 [EscrowContract.evictArbiter()](src/EscrowContract.sol#L1524-L1540) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp <= lastArbiterActionAt + ARBITER_SILENCE_TIMEOUT](src/EscrowContract.sol#L1529)
@@ -126,7 +117,7 @@ src/EscrowContract.sol#L712-L747
 src/EscrowContract.sol#L1524-L1540
 
 
- - [ ] ID-9
+ - [ ] ID-8
 [EscrowContract.markDelivered()](src/EscrowContract.sol#L1593-L1605) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [deliveredAt != 0](src/EscrowContract.sol#L1598)
@@ -135,7 +126,7 @@ src/EscrowContract.sol#L1524-L1540
 src/EscrowContract.sol#L1593-L1605
 
 
- - [ ] ID-10
+ - [ ] ID-9
 [EscrowContract.payoutTime()](src/EscrowContract.sol#L1617-L1622) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [delivered == 0](src/EscrowContract.sol#L1619)
@@ -144,7 +135,7 @@ src/EscrowContract.sol#L1593-L1605
 src/EscrowContract.sol#L1617-L1622
 
 
- - [ ] ID-11
+ - [ ] ID-10
 [EscrowContract.canDispute()](src/EscrowContract.sol#L1970-L1972) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [_state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp < payoutTime()](src/EscrowContract.sol#L1971)
@@ -152,12 +143,21 @@ src/EscrowContract.sol#L1617-L1622
 src/EscrowContract.sol#L1970-L1972
 
 
- - [ ] ID-12
+ - [ ] ID-11
 [EscrowContract.transferRecipientFrom(address)](src/EscrowContract.sol#L1239-L1265) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp > recipientApprovalExpiry](src/EscrowContract.sol#L1242)
 
 src/EscrowContract.sol#L1239-L1265
+
+
+ - [ ] ID-12
+[EscrowContractFactory._validate(EscrowContractFactory.Terms,bool)](src/EscrowContractFactory.sol#L485-L525) uses timestamp for comparisons
+	Dangerous comparisons:
+	- [requireFutureExpiry && t.expiryTimestamp != 0 && t.expiryTimestamp <= block.timestamp](src/EscrowContractFactory.sol#L491)
+	- [t.expiryTimestamp < earliestAllowed](src/EscrowContractFactory.sol#L520)
+
+src/EscrowContractFactory.sol#L485-L525
 
 
  - [ ] ID-13
@@ -241,9 +241,9 @@ lib/openzeppelin-contracts/contracts/interfaces/IERC1271.sol#L4
 Impact: Informational
 Confidence: High
  - [ ] ID-19
-[EscrowContractFactory._validate(EscrowContractFactory.Terms,bool)](src/EscrowContractFactory.sol#L479-L519) has a high cyclomatic complexity (14).
+[EscrowContractFactory._validate(EscrowContractFactory.Terms,bool)](src/EscrowContractFactory.sol#L485-L525) has a high cyclomatic complexity (14).
 
-src/EscrowContractFactory.sol#L479-L519
+src/EscrowContractFactory.sol#L485-L525
 
 
  - [ ] ID-20
