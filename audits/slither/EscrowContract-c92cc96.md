@@ -1,14 +1,16 @@
-# Slither results: EscrowContract.sol with delivery mode (not yet committed)
+# Slither results: EscrowContract.sol at c92cc96
 
 This is the output of [Slither](https://github.com/crytic/slither) 0.11.4 (all 100 detectors,
-solc 0.8.26) for `src/EscrowContract.sol` as it stood in the working tree on 4 December 2026:
-commit `4156594` plus the delivery-mode change (`deliveryDisputeWindow`, `markDelivered`,
-`payoutTime`). **This code is not deployed and had no commit of its own when the run was made.**
-Run it again at the commit that is deployed, and name that report after the commit, as
-[EscrowContract-c4aaa0a.md](EscrowContract-c4aaa0a.md) is for the live contract.
+solc 0.8.26) for [`src/EscrowContract.sol`](https://github.com/conduit-ucpi/contracts/blob/c92cc96e6b68a82383972ee69e78d3fcccb7c21e/src/EscrowContract.sol)
+at commit `c92cc96` (release `v66.0.0`, delivery mode). That is the code deployed on Base at
+[`0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4`](https://basescan.org/address/0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4), the implementation every escrow from the v66.0.0
+factory is cloned from. Run on 4 December 2026, on a clean checkout of that commit.
+
+**Source verification:** submitted to Blockscout by the deploy job. Sourcify had no match for it when this report was written; until it does, check the code is this commit by asking the contract (`GIT_COMMIT()` returns `0xc92cc96e6b68a82383972ee69e78d3fcccb7c21e`).
 
 **43 results: no High, 2 Medium, 12 Low, 29 Informational. None is a vulnerability.** That is
-five more than the live contract's 38, all from the new code:
+five more than the previous release's 38 ([EscrowContract-c4aaa0a.md](EscrowContract-c4aaa0a.md)),
+all from the delivery-mode code:
 
 | Detector | Impact | New result | Assessment |
 |---|---|---|---|
@@ -18,12 +20,14 @@ five more than the live contract's 38, all from the new code:
 | `naming-convention` | Informational | `ORIGINAL_SELLER`, `_deliveryDisputeWindow` | Style only, and the same convention as the existing storage names and `initialize` parameters. |
 
 The other 38 are the results already assessed in the
-[README](https://github.com/conduit-ucpi/contracts#static-analysis-slither). `initialize`
-still appears once under `cyclomatic-complexity`, now with its new argument.
+[README](https://github.com/conduit-ucpi/contracts#static-analysis-slither); `isExpired`,
+`canClaim`, `canDispute`, `raiseDispute` and `claimFunds` now compare against `payoutTime()` and still appear
+under `timestamp` for the same reason. `initialize` still appears once under
+`cyclomatic-complexity`, now with its new argument.
 
 The run used `--exclude-dependencies`, so it covers our code only, with the command in the
 README. One thing differed from the README's steps: `cbor2`, a library Slither depends on, was
-held below version 6 (5.9.0 was used), because version 6.3.0 would not install.
+held below version 6 (`pip install 'cbor2<6'`), because version 6 would not install.
 
 Slither is an automated, pattern-based tool. It is not a manual audit, and a clean result does
 not prove the absence of logic errors.
@@ -63,22 +67,6 @@ src/EscrowContract.sol#L1617-L1622
 Impact: Low
 Confidence: Medium
  - [ ] ID-2
-[EscrowContract.canClaim()](src/EscrowContract.sol#L1966-L1968) uses timestamp for comparisons
-	Dangerous comparisons:
-	- [_state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp >= payoutTime()](src/EscrowContract.sol#L1967)
-
-src/EscrowContract.sol#L1966-L1968
-
-
- - [ ] ID-3
-[EscrowContract.isExpired()](src/EscrowContract.sol#L1922-L1924) uses timestamp for comparisons
-	Dangerous comparisons:
-	- [block.timestamp >= payoutTime()](src/EscrowContract.sol#L1923)
-
-src/EscrowContract.sol#L1922-L1924
-
-
- - [ ] ID-4
 [EscrowContract.seatDefaultArbiter()](src/EscrowContract.sol#L1461-L1467) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp <= nominationDeadline](src/EscrowContract.sol#L1464)
@@ -86,7 +74,7 @@ src/EscrowContract.sol#L1922-L1924
 src/EscrowContract.sol#L1461-L1467
 
 
- - [ ] ID-5
+ - [ ] ID-3
 [EscrowContract.executeSigned(address,bytes,uint256,uint256,bytes)](src/EscrowContract.sol#L712-L747) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp > deadline](src/EscrowContract.sol#L719)
@@ -94,7 +82,7 @@ src/EscrowContract.sol#L1461-L1467
 src/EscrowContract.sol#L712-L747
 
 
- - [ ] ID-6
+ - [ ] ID-4
 [EscrowContract.evictArbiter()](src/EscrowContract.sol#L1524-L1540) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp <= lastArbiterActionAt + ARBITER_SILENCE_TIMEOUT](src/EscrowContract.sol#L1529)
@@ -102,7 +90,7 @@ src/EscrowContract.sol#L712-L747
 src/EscrowContract.sol#L1524-L1540
 
 
- - [ ] ID-7
+ - [ ] ID-5
 [EscrowContract.markDelivered()](src/EscrowContract.sol#L1593-L1605) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [deliveredAt != 0](src/EscrowContract.sol#L1598)
@@ -111,7 +99,7 @@ src/EscrowContract.sol#L1524-L1540
 src/EscrowContract.sol#L1593-L1605
 
 
- - [ ] ID-8
+ - [ ] ID-6
 [EscrowContract.payoutTime()](src/EscrowContract.sol#L1617-L1622) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [delivered == 0](src/EscrowContract.sol#L1619)
@@ -120,15 +108,23 @@ src/EscrowContract.sol#L1593-L1605
 src/EscrowContract.sol#L1617-L1622
 
 
- - [ ] ID-9
-[EscrowContract.canDispute()](src/EscrowContract.sol#L1970-L1972) uses timestamp for comparisons
+ - [ ] ID-7
+[EscrowContract.isExpired()](src/EscrowContract.sol#L1933-L1935) uses timestamp for comparisons
 	Dangerous comparisons:
-	- [_state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp < payoutTime()](src/EscrowContract.sol#L1971)
+	- [block.timestamp >= payoutTime()](src/EscrowContract.sol#L1934)
 
-src/EscrowContract.sol#L1970-L1972
+src/EscrowContract.sol#L1933-L1935
 
 
- - [ ] ID-10
+ - [ ] ID-8
+[EscrowContract.canDispute()](src/EscrowContract.sol#L1981-L1983) uses timestamp for comparisons
+	Dangerous comparisons:
+	- [_state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp < payoutTime()](src/EscrowContract.sol#L1982)
+
+src/EscrowContract.sol#L1981-L1983
+
+
+ - [ ] ID-9
 [EscrowContract.transferRecipientFrom(address)](src/EscrowContract.sol#L1239-L1265) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp > recipientApprovalExpiry](src/EscrowContract.sol#L1242)
@@ -136,7 +132,7 @@ src/EscrowContract.sol#L1970-L1972
 src/EscrowContract.sol#L1239-L1265
 
 
- - [ ] ID-11
+ - [ ] ID-10
 [EscrowContract.checkAndActivate()](src/EscrowContract.sol#L938-L982) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [EXPIRY_TIMESTAMP != 0 && block.timestamp >= EXPIRY_TIMESTAMP](src/EscrowContract.sol#L944)
@@ -144,7 +140,7 @@ src/EscrowContract.sol#L1239-L1265
 src/EscrowContract.sol#L938-L982
 
 
- - [ ] ID-12
+ - [ ] ID-11
 [EscrowContract.claimFunds()](src/EscrowContract.sol#L1870-L1891) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp < payoutTime()](src/EscrowContract.sol#L1873)
@@ -152,12 +148,20 @@ src/EscrowContract.sol#L938-L982
 src/EscrowContract.sol#L1870-L1891
 
 
- - [ ] ID-13
+ - [ ] ID-12
 [EscrowContract.raiseDispute()](src/EscrowContract.sol#L1650-L1676) uses timestamp for comparisons
 	Dangerous comparisons:
 	- [block.timestamp >= payoutTime()](src/EscrowContract.sol#L1655)
 
 src/EscrowContract.sol#L1650-L1676
+
+
+ - [ ] ID-13
+[EscrowContract.canClaim()](src/EscrowContract.sol#L1977-L1979) uses timestamp for comparisons
+	Dangerous comparisons:
+	- [_state == 1 && EXPIRY_TIMESTAMP != 0 && block.timestamp >= payoutTime()](src/EscrowContract.sol#L1978)
+
+src/EscrowContract.sol#L1977-L1979
 
 
 ## assembly
@@ -370,4 +374,3 @@ Event [EscrowContract.FundsClaimed(address,uint256,uint256)](src/EscrowContract.
 
  - [ ] ID-42
 Event [EscrowContract.FundsDeposited(address,uint256,uint256)](src/EscrowContract.sol#L577) has address parameters but no indexed parameters
-
