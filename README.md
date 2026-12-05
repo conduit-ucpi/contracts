@@ -277,8 +277,9 @@ MIT License - see [LICENSE](LICENSE) file for details
 ## Deployed Contracts
 
 ### Base Mainnet (Production)
+- **Latest, delivery mode (`v66.0.0`)**: factory [`0xf3836b961800E59782B12b543918537513f076b9`](https://basescan.org/address/0xf3836b961800E59782B12b543918537513f076b9), implementation [`0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4`](https://basescan.org/address/0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4) (built from commit `c92cc96`). Used by the test environment; production moves to it with the next service release. See [DEPLOYMENT_ADDRESSES.md](DEPLOYMENT_ADDRESSES.md).
 - **Factory**: [`0xD02EBb795809f38cd8a07898Fc7DCbcb5461B958`](https://basescan.org/address/0xD02EBb795809f38cd8a07898Fc7DCbcb5461B958)
-- **Implementation**: [`0x55CD499D44Ac1536Fa461956Ac30EcdD7c9EAaa1`](https://basescan.org/address/0x55CD499D44Ac1536Fa461956Ac30EcdD7c9EAaa1) (built from commit `c4aaa0a`)
+- **Implementation**: [`0x55CD499D44Ac1536Fa461956Ac30EcdD7c9EAaa1`](https://basescan.org/address/0x55CD499D44Ac1536Fa461956Ac30EcdD7c9EAaa1) (built from commit `c4aaa0a`) — used by production
 
 ### Base Sepolia (Testnet)
 - **Factory**: Not yet deployed

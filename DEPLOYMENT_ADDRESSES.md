@@ -9,9 +9,62 @@ This file tracks all deployed contract addresses across different networks.
 
 ## Base Mainnet (Production)
 
-### Legacy pair (single-recipient escrow) — CURRENT
+### Delivery-mode pair (single-recipient escrow) — LATEST, not yet used by production
 
-Used by **chainservice**. Retains `EXPIRY_TIMESTAMP`, where expiry is load-bearing:
+Built from commit `c92cc96` (release `v66.0.0`), deployed 2026-12-04 at block 66041933.
+Everything in `c4aaa0a` (the pair below), plus **delivery mode**: an optional per-escrow
+`deliveryDisputeWindow`. Above 0, the seller named at creation marks the payment as delivered
+(`markDelivered()`, or by a signed call), the money is held until that window after the mark
+has run, and the buyer can dispute from the start until then. `payoutTime()` is the earlier of
+that and `EXPIRY_TIMESTAMP`, which becomes the backstop if delivery is never marked. A window of
+0 is a fixed-date escrow exactly as before. The factory takes the window as the last argument
+of every create and address function, refuses terms the implementation would refuse
+(`validateNewTerms`), and refuses a token whose `decimals()` cannot be read.
+
+**Where it is used (4 Dec 2026):** the test environment (chainservice and webapp) only.
+Production still uses the `v64.0.0` pair below until its services are released on the new ABI,
+and the current marketplace does not accept these escrows (their clone codehash differs; a
+marketplace redeploy is needed).
+
+| Contract | Address | BaseScan Link | Deployment Date |
+|----------|---------|---------------|-----------------|
+| EscrowContract (Implementation) | `0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4` | [View on BaseScan](https://basescan.org/address/0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4) | 2026-12-04 |
+| EscrowContractFactory | `0xf3836b961800E59782B12b543918537513f076b9` | [View on BaseScan](https://basescan.org/address/0xf3836b961800E59782B12b543918537513f076b9) | 2026-12-04 |
+
+Static analysis: [audits/slither/EscrowContract-c92cc96.md](audits/slither/EscrowContract-c92cc96.md)
+and [audits/slither/EscrowContractFactory-c92cc96.md](audits/slither/EscrowContractFactory-c92cc96.md).
+
+Source verification: submitted to Blockscout by the deploy job; Sourcify had no match on
+2026-12-05. Until it does, ask either contract which commit it was built from
+(`GIT_COMMIT()`, below).
+
+**Immutable parameters baked into this deployment.** Read back from the chain on 2026-12-05:
+
+| Parameter | Value |
+|---|---|
+| `GIT_COMMIT` (implementation and factory) | `0xc92cc96e6b68a82383972ee69e78d3fcccb7c21e` |
+| `IMPLEMENTATION` (factory) | `0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4` |
+| `OWNER` (factory) | `0xCbd6Fb910694A9c2c0729D89D2057469857B1C26` |
+| `DEFAULT_ARBITER` (fallback arbitrator Safe) | `0x9bB8e809EA6F5A74f46027D8016641D9cE9A149C` |
+| `FEE_SWEEPER` (factory immutable, stamped into every clone) | `0xCbd6Fb910694A9c2c0729D89D2057469857B1C26` |
+| `MIN_DELIVERY_DISPUTE_WINDOW` | 72 hours (259200s) |
+| `MIN_BACKSTOP_MATURITY` | 100 days (8640000s), from when the address is calculated |
+| `NOMINATION_WINDOW` | 72 hours (259200s) |
+| `ARBITER_SILENCE_TIMEOUT` | 30 days |
+| `RECIPIENT_APPROVAL_TTL` | 5 minutes |
+
+**ERC-1167 clone codehash for this implementation**, computed with `cast keccak` over the
+minimal-proxy runtime as for the pair below. A marketplace that accepts these escrows must be
+deployed with this as its `EXPECTED_ESCROW_CODEHASH`:
+
+```
+0x0d21764230b4190f3bfb478ac98a1a16f66cc51dd3881c84798bc4b39b2c64b2
+```
+
+### Legacy pair (single-recipient escrow) — CURRENT IN PRODUCTION
+
+Used by production **chainservice** and by the current marketplace, until the services move
+to the `v66.0.0` pair above. Retains `EXPIRY_TIMESTAMP`, where expiry is load-bearing:
 it gates `claimFunds()`, and `EXPIRY_TIMESTAMP == 0` means instant transfer.
 
 Built from commit `c4aaa0a` (release `v64.0.0`), deployed 2026-11-17 at block 58664595.
@@ -210,6 +263,9 @@ After deployment, update these environment variables in all services:
 ```bash
 CONTRACT_FACTORY_ADDRESS=0xD02EBb795809f38cd8a07898Fc7DCbcb5461B958  # Production factory
 ```
+
+These are production's values (the `v64.0.0` pair). The test environment uses the `v66.0.0`
+pair: `CONTRACT_FACTORY_ADDRESS=0xf3836b961800E59782B12b543918537513f076b9`, `ESCROW_IMPLEMENTATION_ADDRESS=0xDe4163bee9E8fC45b048f4F24aa5ff3B4A05a6b4`.
 
 **chainservice/.env**:
 ```bash
