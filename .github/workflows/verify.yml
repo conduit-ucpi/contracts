@@ -243,3 +243,66 @@ jobs:
             echo "::warning::Direct Blockscout submission failed (base.blockscout.com is behind a Cloudflare challenge). The contracts are verified on Sourcify, which Blockscout reads."
           fi
           exit $STATUS
+
+      # Basescan is where most people look, and it does not show a Sourcify match as
+      # verified: the source has to be submitted to Etherscan itself, with a key.
+      #
+      # Best effort, like Blockscout: Sourcify above is what decides this job. But the
+      # result is read back from Etherscan, so the log and the summary say plainly
+      # whether Basescan shows the source, whatever forge's exit status was.
+      #
+      # ETHERSCAN_API_KEY is a REPOSITORY secret on purpose. This job has no
+      # `environment:` (see the top of the file), so an environment secret would not
+      # reach it. Without the key the step says so and does nothing.
+      - name: Submit to Basescan (allowed to fail)
+        continue-on-error: true
+        env:
+          IMPLEMENTATION: ${{ steps.addr.outputs.implementation }}
+          FACTORY: ${{ steps.addr.outputs.factory }}
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          ETHERSCAN_API_URL: https://api.etherscan.io/v2/api
+        run: |
+          set -uo pipefail
+          if [ -z "${ETHERSCAN_API_KEY:-}" ]; then
+            echo "::notice::ETHERSCAN_API_KEY is not set for this repository, so nothing was submitted to Basescan."
+            exit 0
+          fi
+
+          forge verify-contract "$IMPLEMENTATION" src/EscrowContract.sol:EscrowContract \
+            --verifier etherscan --etherscan-api-key "$ETHERSCAN_API_KEY" --chain "$CHAIN_ID" --rpc-url "$RPC_URL" \
+            --guess-constructor-args --watch --retries 10 --delay 15 2>&1 | cut -c1-400 \
+            || echo "::warning::forge reported a problem submitting the implementation to Basescan; asking Etherscan directly next."
+          forge verify-contract "$FACTORY" src/EscrowContractFactory.sol:EscrowContractFactory \
+            --verifier etherscan --etherscan-api-key "$ETHERSCAN_API_KEY" --chain "$CHAIN_ID" --rpc-url "$RPC_URL" \
+            --guess-constructor-args --watch --retries 10 --delay 15 2>&1 | cut -c1-400 \
+            || echo "::warning::forge reported a problem submitting the factory to Basescan; asking Etherscan directly next."
+
+          FAILED=0
+          {
+            echo
+            echo "## Basescan verification"
+            echo
+            echo "| Contract | Address | Basescan |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for pair in "EscrowContract:$IMPLEMENTATION" "EscrowContractFactory:$FACTORY"; do
+            NAME="${pair%%:*}"; ADDR="${pair#*:}"
+            SHOWN=""
+            for attempt in $(seq 1 6); do
+              BODY=$(curl -sS -m 30 "$ETHERSCAN_API_URL?chainid=$CHAIN_ID&module=contract&action=getsourcecode&address=$ADDR&apikey=$ETHERSCAN_API_KEY" || true)
+              SHOWN=$(echo "$BODY" | jq -r 'if (.result | type) == "array" then (.result[0].ContractName // "") else "" end' 2>/dev/null || true)
+              [ -n "$SHOWN" ] && break
+              sleep 10
+            done
+            if [ -n "$SHOWN" ]; then
+              echo "$NAME $ADDR: verified on Basescan as $SHOWN"
+              echo "| $NAME | [\`$ADDR\`](https://basescan.org/address/$ADDR#code) | verified |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              # The answer's own words, cut short; it never contains the key.
+              WHY=$(echo "$BODY" | jq -r 'if (.result | type) == "string" then .result else (.message // "no answer") end' 2>/dev/null | cut -c1-200 || true)
+              echo "::warning::$NAME $ADDR is not verified on Basescan. Etherscan said: $WHY"
+              echo "| $NAME | \`$ADDR\` | NOT VERIFIED |" >> "$GITHUB_STEP_SUMMARY"
+              FAILED=1
+            fi
+          done
+          exit $FAILED
